@@ -1,0 +1,6 @@
+{
+  "name": "Haultrex — Global Freight & Logistics",
+  "description": "Haultrex delivers reliable transportation and logistics solutions with global connectivity, smart planning, and seamless freight management from origin to destination.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

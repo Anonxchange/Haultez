@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Haultrex — Global Freight &amp; Logistics</title>
+    <meta
+      name="description"
+      content="Haultrex delivers reliable transportation and logistics solutions with global connectivity, smart planning, and seamless freight management from origin to destination."
+    />
+    <meta property="og:title" content="Haultrex — Global Freight & Logistics" />
+    <meta
+      property="og:description"
+      content="Haultrex delivers reliable transportation and logistics solutions with global connectivity, smart planning, and seamless freight management from origin to destination."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var path = (window.location.pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
+        if (path === '/admin' || path.indexOf('/admin/') === 0) return;
+
+        var pageKey = 'home';
+        var wfPage = '6a6fdd074132cd686605e2d8';
+        if (path === '/about' || path === '/about.html') {
+          pageKey = 'about';
+          wfPage = '6a9e74f3e0c754deb76a802d';
+        } else if (
+          path === '/service' ||
+          path === '/service.html' ||
+          path === '/services' ||
+          path === '/single-service' ||
+          path.indexOf('/single-service/') === 0
+        ) {
+          pageKey = 'service';
+          wfPage = '6aa113abd866d24dfe89792f';
+        } else if (path === '/tracking' || path === '/tracking.html') {
+          pageKey = 'tracking';
+          wfPage = '6a9a458bb7c3f89e9adc4d02';
+        } else if (
+          path === '/blog' ||
+          path === '/blog.html' ||
+          path === '/post' ||
+          path.indexOf('/post/') === 0
+        ) {
+          pageKey = 'blog';
+          wfPage = '6aa2688eb5d1ef6b91cf2fe1';
+        } else if (path === '/contact' || path === '/contact.html') {
+          pageKey = 'contact';
+          wfPage = '6a9a458bb7c3f89e9adc4d02';
+        }
+
+        var root = document.documentElement;
+        root.setAttribute('data-wf-domain', 'tokomoo-haultrex.webflow.io');
+        root.setAttribute('data-wf-page', wfPage);
+        root.setAttribute('data-wf-site', '6a6fdd074132cd686605e2db');
+        root.className += ' w-mod-js' + ('ontouchstart' in window ? ' w-mod-touch' : '');
+
+        var base = document.createElement('link');
+        base.id = 'wf-base-css';
+        base.rel = 'stylesheet';
+        base.href = '/assets/webflow/css/haultrex-base.css';
+        document.head.appendChild(base);
+
+        var pageCss = document.createElement('link');
+        pageCss.id = 'wf-page-css';
+        pageCss.rel = 'stylesheet';
+        pageCss.href = '/assets/webflow/css/page-' + pageKey + '.css';
+        document.head.appendChild(pageCss);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
