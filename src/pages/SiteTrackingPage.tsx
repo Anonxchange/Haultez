@@ -62,7 +62,9 @@ export function SiteTrackingPage() {
   useWebflowPage({
     pageKey: 'tracking',
     wfPage: '6a9a458bb7c3f89e9adc4d02',
-    title: 'Haultrex Shipment Tracking | Status & Route Updates',
+    title: 'Track Shipment — Live Freight Status & Route Visibility | Haultrex',
+    description:
+      'Enter your Haultrex tracking reference to monitor live freight milestones, route checkpoints, estimated arrival dates, and printable waybill documentation.',
     hasExtraChunk: true,
   });
 

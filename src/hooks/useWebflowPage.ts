@@ -4,6 +4,7 @@ export interface WebflowPageConfig {
   pageKey: 'home' | 'about' | 'service' | 'tracking' | 'blog' | 'contact';
   wfPage: string;
   title: string;
+  description?: string;
   hasExtraChunk?: boolean;
 }
 
@@ -82,19 +83,32 @@ function ensureStylesheet(id: string, href: string): void {
   }
 }
 
+function setMetaTag(selector: string, content: string): void {
+  const el = document.querySelector<HTMLMetaElement>(selector);
+  if (el) {
+    el.setAttribute('content', content);
+  }
+}
+
 export function useWebflowPage({
   pageKey,
   wfPage,
   title,
+  description,
   hasExtraChunk = true,
 }: WebflowPageConfig): void {
   useEffect(() => {
     let cancelled = false;
 
     document.title = title;
+    setMetaTag('meta[property="og:title"]', title);
+    if (description) {
+      setMetaTag('meta[name="description"]', description);
+      setMetaTag('meta[property="og:description"]', description);
+    }
 
     const root = document.documentElement;
-    root.setAttribute('data-wf-domain', 'tokomoo-haultrex.webflow.io');
+    root.setAttribute('data-wf-domain', 'haultrex.com');
     root.setAttribute('data-wf-page', wfPage);
     root.setAttribute('data-wf-site', '6a6fdd074132cd686605e2db');
     if (!root.classList.contains('w-mod-js')) {
@@ -176,5 +190,5 @@ export function useWebflowPage({
       cancelled = true;
       window.removeEventListener('__wf_ix3_ready', onIx3Ready);
     };
-  }, [pageKey, wfPage, title, hasExtraChunk]);
+  }, [pageKey, wfPage, title, description, hasExtraChunk]);
 }

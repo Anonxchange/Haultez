@@ -22,9 +22,17 @@ export default function AdminShell() {
   }, []);
 
   useEffect(() => {
-    document.title = authToken
+    const pageTitle = authToken
       ? 'Operations Admin — Haultrex Logistics'
       : 'Admin Sign In — Haultrex Logistics';
+    document.title = pageTitle;
+    const descMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute(
+        'content',
+        'Haultrex Logistics operations portal for managing freight shipments, tracking updates, and client dispatch notices.'
+      );
+    }
     document.body.className =
       'bg-[#F9F9F9] text-[#191919] antialiased selection:bg-[#EF3B24]/15 selection:text-[#C92F18]';
 
