@@ -75,8 +75,7 @@ let cachedCombo = '';
 
 let syncStatus: SupabaseSyncStatus = {
   state: 'not_configured',
-  message:
-    'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are not configured. Saving to browser localStorage only.',
+  message: 'Operations cloud connection is not configured for this environment.',
 };
 
 function setSyncStatus(next: SupabaseSyncStatus) {
@@ -111,7 +110,7 @@ function getSupabaseCredentials(): { url: string; key: string } {
 export async function initSupabaseRuntimeConfig(): Promise<void> {
   if (typeof window === 'undefined') return;
   if (getSupabaseCredentials().url && syncStatus.state === 'not_configured') {
-    setSyncStatus({ state: 'checking', message: 'Connecting to Supabase...' });
+    setSyncStatus({ state: 'checking', message: 'Connecting to operations database...' });
   }
 }
 
@@ -139,7 +138,7 @@ export function getSupabaseClient(): SupabaseClient | null {
 }
 
 export async function extractEdgeFunctionError(error: unknown): Promise<string> {
-  if (!error || typeof error !== 'object') return 'Edge Function request failed.';
+  if (!error || typeof error !== 'object') return 'Email service request failed.';
   const errObj = error as { message?: string; context?: Response };
   if (errObj.context && typeof errObj.context.json === 'function') {
     try {
@@ -150,9 +149,9 @@ export async function extractEdgeFunctionError(error: unknown): Promise<string> 
       // Fall through to message
     }
   }
-  const msg = errObj.message || 'Edge Function request failed.';
+  const msg = errObj.message || 'Email service request failed.';
   if (msg.includes('Failed to send a request to the Edge Function')) {
-    return 'Supabase Edge Function is not deployed yet. Deploy the function in supabase/functions/ to Supabase.';
+    return 'Email delivery service is currently unavailable.';
   }
   return msg;
 }
@@ -181,7 +180,7 @@ export async function verifySupabaseAdminAccess(): Promise<
   if (userErr || !userData.user) {
     return {
       status: 'unauthenticated',
-      error: userErr?.message || 'Supabase session expired. Please sign in again.',
+      error: userErr?.message || 'Session expired. Please sign in again.',
     };
   }
 
@@ -227,9 +226,7 @@ export async function verifySupabaseAdminAccess(): Promise<
     status: 'forbidden',
     user: { id: user.id, email: user.email || '' },
     schemaMissing,
-    reason: schemaMissing
-      ? 'The admin_users table is missing in Supabase. Run supabase/schema.sql first, then assign admin to this user.'
-      : roleErr?.message || 'Signed in, but this user is not assigned the admin role in Supabase yet.',
+    reason: 'Administrator access is not enabled for this account yet.',
   };
 }
 
@@ -360,13 +357,13 @@ function toDraftRow(d: EmailDraft): EmailDraftRow {
 }
 
 function formatSupabaseError(err: { message?: string; code?: string } | null | undefined): string {
-  if (!err) return 'Unknown Supabase error.';
-  const msg = err.message || 'Supabase request failed.';
+  if (!err) return 'Operations database error.';
+  const msg = err.message || 'Database request failed.';
   if (err.code === '42501' || msg.toLowerCase().includes('permission denied')) {
-    return 'Supabase permission denied (42501) for anon role. Run supabase/schema.sql (including the GRANT statements and RLS policies) in your Supabase SQL Editor.';
+    return 'Database access denied. Contact your operations administrator.';
   }
   if (msg.includes('does not exist') || err.code === '42P01' || err.code === 'PGRST205') {
-    return 'Supabase tables not found. Run supabase/schema.sql in your Supabase SQL Editor.';
+    return 'Operations database records could not be loaded.';
   }
   return msg;
 }
@@ -398,7 +395,7 @@ export async function loadSupabaseStore(): Promise<ShipmentStoreState | null> {
 
     setSyncStatus({
       state: 'connected',
-      message: 'Connected to Supabase PostgreSQL.',
+      message: 'Connected to Operations Cloud.',
     });
 
     const draftsData = !dRes.error && Array.isArray(dRes.data) ? (dRes.data as EmailDraftRow[]) : [];
@@ -409,7 +406,7 @@ export async function loadSupabaseStore(): Promise<ShipmentStoreState | null> {
       drafts: draftsData.map(toDraft),
     };
   } catch (err) {
-    const reason = err instanceof Error ? err.message : 'Supabase connection error.';
+    const reason = err instanceof Error ? err.message : 'Database connection error.';
     console.warn('Supabase store error:', reason);
     setSyncStatus({ state: 'error', message: reason });
     return null;
@@ -443,7 +440,7 @@ export async function upsertSupabaseShipment(
       return false;
     }
   }
-  setSyncStatus({ state: 'connected', message: 'Connected to Supabase PostgreSQL.' });
+  setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
   return true;
 }
 
@@ -459,7 +456,7 @@ export async function deleteSupabaseShipment(id: string): Promise<boolean> {
     setSyncStatus({ state: 'error', message: reason });
     return false;
   }
-  setSyncStatus({ state: 'connected', message: 'Connected to Supabase PostgreSQL.' });
+  setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
   return true;
 }
 
@@ -486,7 +483,7 @@ export async function insertSupabaseTrackingUpdate(update: TrackingUpdate): Prom
     setSyncStatus({ state: 'error', message: reason });
     return false;
   }
-  setSyncStatus({ state: 'connected', message: 'Connected to Supabase PostgreSQL.' });
+  setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
   return true;
 }
 
@@ -502,7 +499,7 @@ export async function upsertSupabaseDraft(draft: EmailDraft): Promise<boolean> {
     setSyncStatus({ state: 'error', message: reason });
     return false;
   }
-  setSyncStatus({ state: 'connected', message: 'Connected to Supabase PostgreSQL.' });
+  setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
   return true;
 }
 
@@ -518,6 +515,6 @@ export async function deleteSupabaseDraft(id: string): Promise<boolean> {
     setSyncStatus({ state: 'error', message: reason });
     return false;
   }
-  setSyncStatus({ state: 'connected', message: 'Connected to Supabase PostgreSQL.' });
+  setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
   return true;
 }

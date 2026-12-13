@@ -17,23 +17,14 @@ export function Navbar() {
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-[72px] flex items-center justify-between gap-8">
         <a
           href="/"
-          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF3B24] rounded-md px-1 -ml-1"
+          aria-label="Haultrex Home"
+          className="flex items-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF3B24] rounded-md px-1 -ml-1"
         >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="24" height="24" rx="5" fill="#191919" />
-            <path d="M6.5 7.5H11.5L14 12L11.5 16.5H6.5L9 12L6.5 7.5Z" fill="#EF3B24" />
-            <path d="M13 7.5H16.5L19 12L16.5 16.5H13L15.5 12L13 7.5Z" fill="#F9F9F9" />
-          </svg>
-          <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[#191919] whitespace-nowrap shrink-0">
-            Haultrex
-          </span>
+          <img
+            src="/assets/webflow/media/1d4ccc47a9472f.png"
+            alt="Haultrex"
+            className="h-8 w-auto object-contain"
+          />
         </a>
 
         <nav

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
-  Copy,
   Eye,
   EyeOff,
   LogOut,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
-  UserCheck,
 } from 'lucide-react';
 import {
   getSupabaseClient,
@@ -30,8 +28,6 @@ interface AdminAuthGateProps {
 interface PendingUser {
   id: string;
   email: string;
-  reason: string;
-  schemaMissing?: boolean;
 }
 
 export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
@@ -44,7 +40,6 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [pendingUser, setPendingUser] = useState<PendingUser | null>(null);
-  const [copiedSql, setCopiedSql] = useState(false);
 
   const checkExistingSession = useCallback(async () => {
     setStage('checking');
@@ -65,8 +60,6 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
         setPendingUser({
           id: result.user.id,
           email: result.user.email,
-          reason: result.reason,
-          schemaMissing: result.schemaMissing,
         });
         setStage('forbidden');
         return;
@@ -77,7 +70,7 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
       }
     } catch {
       setStage('signin');
-      setError('Unable to reach Supabase to verify admin permissions.');
+      setError('Unable to verify administrator permissions. Please try again.');
     }
   }, [onAuthenticated]);
 
@@ -119,7 +112,7 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
           return;
         }
         setNotice(
-          'Account created. Confirm your email if required in Supabase Auth, then sign in once admin is assigned.'
+          'Account created. Verify your email if prompted, then sign in once administrator access is enabled.'
         );
         setFormMode('signin');
         setPassword('');
@@ -141,7 +134,7 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
       setPassword('');
       await checkExistingSession();
     } catch {
-      setError('Network error while contacting Supabase Auth.');
+      setError('Network error while signing in. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -156,39 +149,41 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
     setStage('signin');
   }
 
-  const grantSql = pendingUser
-    ? `insert into public.admin_users (user_id, email, role)\nvalues ('${pendingUser.id}', '${pendingUser.email.replaceAll("'", "''")}', 'admin')\non conflict (user_id) do update set role = 'admin';`
-    : '';
-
   return (
     <div className="min-h-[calc(100vh-72px)] bg-[#F9F9F9] flex items-center justify-center px-5 py-12">
       <section
         className="w-full max-w-md rounded-2xl bg-white border border-black/10 shadow-xl overflow-hidden"
         aria-labelledby="admin-auth-title"
       >
-        <div className="bg-[#191919] text-white px-7 py-6 space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#EF3B24]">
-            <UserCheck className="w-4 h-4" />
-            <span>Haultrex Operations Desk</span>
+        <div className="bg-[#191919] text-white px-7 py-6 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <img
+              src="/assets/webflow/media/72818e6dc5c112.png"
+              alt="Haultrex Logistics"
+              className="h-8 w-auto object-contain"
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#EF3B24]">
+              Operations Desk
+            </span>
           </div>
-          <h1 id="admin-auth-title" className="text-2xl font-bold tracking-tight">
+          <h1 id="admin-auth-title" className="text-2xl font-bold tracking-tight pt-1">
             {stage === 'forbidden'
-              ? 'Admin Role Required'
+              ? 'Administrator Access Required'
               : formMode === 'signup'
                 ? 'Create Operator Account'
                 : 'Operations Admin Sign In'}
           </h1>
           <p className="text-xs text-[#B0B0B0] leading-relaxed">
             {stage === 'forbidden'
-              ? 'Only Supabase users assigned the admin role can access Operations Admin.'
-              : 'Sign in with your Supabase user account to manage shipments, checkpoints, and customer emails.'}
+              ? 'Only authorized operators with administrator access can enter the Operations Desk.'
+              : 'Sign in with your operator credentials to manage shipments, checkpoints, and customer updates.'}
           </p>
         </div>
 
         <div className="p-7">
           {stage === 'checking' && (
             <div className="py-8 text-center text-sm text-[#616161]">
-              Checking Supabase authentication session...
+              Verifying operator session...
             </div>
           )}
 
@@ -200,9 +195,8 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
               >
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
-                  Supabase is not configured yet. Add <code className="font-mono">VITE_SUPABASE_URL</code>{' '}
-                  and <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in{' '}
-                  <strong>Settings → Secrets</strong>.
+                  Authentication service is temporarily unavailable for this deployment. Please
+                  contact your system administrator.
                 </span>
               </div>
               <button
@@ -227,33 +221,11 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
                   <div className="font-semibold">
                     Signed in as {pendingUser.email || pendingUser.id}
                   </div>
-                  <div>{pendingUser.reason}</div>
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-[#F9F9F9] border border-black/10 p-4 space-y-2.5 text-xs text-[#191919]">
-                <div className="font-semibold">
-                  Assign admin in Supabase (SQL Editor or User App Metadata):
-                </div>
-                <pre className="p-2.5 rounded-lg bg-[#191919] text-[#F9F9F9] text-[11px] font-mono overflow-x-auto whitespace-pre-wrap break-all">
-                  {grantSql}
-                </pre>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-[#616161]">
-                    Or set <code className="font-mono">{'{"role":"admin"}'}</code> in Auth App Metadata.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(grantSql);
-                      setCopiedSql(true);
-                      window.setTimeout(() => setCopiedSql(false), 2000);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-black/15 hover:border-[#191919] text-[11px] font-semibold shrink-0 cursor-pointer"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>{copiedSql ? 'Copied' : 'Copy SQL'}</span>
-                  </button>
+                  <div>
+                    This account does not currently have administrator permissions. Ask your
+                    operations administrator to enable admin access for your account, then select
+                    Re-check Access.
+                  </div>
                 </div>
               </div>
 
@@ -359,7 +331,7 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
                     ? 'Signing in...'
                     : formMode === 'signup'
                       ? 'Create Account'
-                      : 'Sign In with Supabase'}
+                      : 'Sign In'}
                 </span>
               </button>
 
@@ -374,7 +346,7 @@ export function AdminAuthGate({ onAuthenticated }: AdminAuthGateProps) {
                   className="text-xs font-medium text-[#616161] hover:text-[#EF3B24] cursor-pointer"
                 >
                   {formMode === 'signin'
-                    ? 'Need an account? Register a user first'
+                    ? 'Need operator access? Register account'
                     : 'Already have an account? Sign in'}
                 </button>
               </div>

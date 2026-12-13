@@ -826,7 +826,7 @@ export function AdminPage({
 
     const client = getSupabaseClient();
     if (!client) {
-      setEmailSendError('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+      setEmailSendError('Customer email service is temporarily unavailable.');
       return;
     }
 
@@ -854,7 +854,7 @@ export function AdminPage({
       if (error || !data?.ok) {
         const message = error
           ? await extractEdgeFunctionError(error)
-          : data?.error || 'Failed to send email via Resend.';
+          : data?.error || 'Failed to send customer email.';
         setEmailSendError(message);
         return;
       }
@@ -870,9 +870,9 @@ export function AdminPage({
       setDraftSubject('');
       setDraftBody('');
       setPreviewEmailHtml(false);
-      notify(`Email sent to ${recipientShown} via Resend.`);
+      notify(`Email sent to ${recipientShown}.`);
     } catch {
-      setEmailSendError('Network error while contacting the Supabase Edge Function.');
+      setEmailSendError('Network error while sending customer email.');
     } finally {
       setSendingEmail(false);
     }
@@ -933,12 +933,12 @@ export function AdminPage({
               title={supabaseStatus.message}
             >
               {supabaseStatus.state === 'connected'
-                ? 'Supabase Connected'
+                ? 'Cloud Sync Active'
                 : supabaseStatus.state === 'error'
-                  ? 'Supabase Sync Error'
+                  ? 'Sync Attention Needed'
                   : supabaseStatus.state === 'checking'
-                    ? 'Checking Supabase...'
-                    : 'Local Browser Storage Only'}
+                    ? 'Syncing...'
+                    : 'Offline Mode'}
             </span>
             <button
               type="button"
@@ -1085,23 +1085,16 @@ export function AdminPage({
                 </p>
                 <h2 className="text-lg font-bold text-[#191919]">
                   {supabaseStatus.state === 'connected'
-                    ? 'Connected to Supabase PostgreSQL.'
+                    ? 'Connected to Operations Cloud.'
                     : supabaseStatus.state === 'error'
-                      ? 'Supabase connection needs attention.'
-                      : 'Running in browser local storage only.'}
+                      ? 'Operations sync needs attention.'
+                      : 'Running in offline session mode.'}
                 </h2>
                 <p className="text-sm text-[#616161] leading-relaxed">
                   {supabaseStatus.state === 'connected'
-                    ? 'Shipments, tracking checkpoints, and email drafts are persisted in Supabase and synced immediately to Track Shipment.'
+                    ? 'Shipments, tracking checkpoints, and email drafts are persisted centrally and synced immediately to Track Shipment.'
                     : supabaseStatus.message}
                 </p>
-                {supabaseStatus.state !== 'connected' && (
-                  <p className="text-xs text-[#616161] leading-relaxed pt-1">
-                    To save to Supabase, add <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-                    <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in AI Studio{' '}
-                    <strong>Settings → Secrets</strong>, and run <code className="font-mono">supabase/schema.sql</code> in your Supabase SQL Editor.
-                  </p>
-                )}
               </div>
               <div className="lg:col-span-4 rounded-2xl bg-[#191919] text-white p-6 flex flex-col justify-between gap-4">
                 <div>
@@ -1271,10 +1264,10 @@ export function AdminPage({
                   <Mail className="w-3.5 h-3.5" />
                   <span>
                     {resendStatus.configured
-                      ? 'Resend Connected'
+                      ? 'Email Delivery Ready'
                       : resendStatus.checked
-                        ? 'Resend Not Configured'
-                        : 'Checking Resend...'}
+                        ? 'Email Delivery Pending'
+                        : 'Checking Email Service...'}
                   </span>
                 </span>
                 <button
@@ -1418,7 +1411,7 @@ export function AdminPage({
                   <span className="text-xs text-[#616161]">
                     {resendStatus.configured
                       ? `Sending as ${resendStatus.fromEmail} using the Haultrex template.`
-                      : 'Deploy send-admin-email Edge Function and set RESEND_API_KEY in Supabase secrets to send live emails.'}
+                      : 'Customer email delivery is not enabled for this environment.'}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -1443,7 +1436,7 @@ export function AdminPage({
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#EF3B24] hover:bg-[#C92F18] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>{sendingEmail ? 'Sending...' : 'Send via Resend'}</span>
+                      <span>{sendingEmail ? 'Sending...' : 'Send Email'}</span>
                     </button>
                   </div>
                 </div>

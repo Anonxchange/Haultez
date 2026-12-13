@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import {
@@ -404,12 +405,11 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
             <span className="trk-map-pin" title={fromPlace} />
             <span className="trk-map-pin end" title={toPlace} />
           </div>
-          <span className="trk-map-placeholder-copy">
-            {fromPlace} → {toPlace}
-            <br />
-            <small style={{ opacity: 0.72 }}>
-              Add VITE_MAPBOX_ACCESS_TOKEN in Settings → Secrets for the live Mapbox map.
-            </small>
+          <span
+            className="trk-map-placeholder-copy"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            {fromPlace} <ArrowRight size={14} strokeWidth={2} aria-hidden="true" /> {toPlace}
           </span>
         </div>
       )}
@@ -423,7 +423,7 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Open route in Google Maps <span aria-hidden="true">&#8599;</span>
+          Open route in Google Maps <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
         </a>
       </div>
     </div>

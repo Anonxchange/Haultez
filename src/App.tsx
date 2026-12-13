@@ -1,11 +1,23 @@
 import { lazy, Suspense } from 'react';
-import { SiteAboutPage } from './pages/SiteAboutPage';
-import { SiteBlogPage } from './pages/SiteBlogPage';
-import { SiteContactPage } from './pages/SiteContactPage';
-import { SiteHomePage } from './pages/SiteHomePage';
-import { SiteServicesPage } from './pages/SiteServicesPage';
-import { SiteTrackingPage } from './pages/SiteTrackingPage';
 
+const SiteHomePage = lazy(() =>
+  import('./pages/SiteHomePage').then((m) => ({ default: m.SiteHomePage }))
+);
+const SiteAboutPage = lazy(() =>
+  import('./pages/SiteAboutPage').then((m) => ({ default: m.SiteAboutPage }))
+);
+const SiteServicesPage = lazy(() =>
+  import('./pages/SiteServicesPage').then((m) => ({ default: m.SiteServicesPage }))
+);
+const SiteTrackingPage = lazy(() =>
+  import('./pages/SiteTrackingPage').then((m) => ({ default: m.SiteTrackingPage }))
+);
+const SiteBlogPage = lazy(() =>
+  import('./pages/SiteBlogPage').then((m) => ({ default: m.SiteBlogPage }))
+);
+const SiteContactPage = lazy(() =>
+  import('./pages/SiteContactPage').then((m) => ({ default: m.SiteContactPage }))
+);
 const AdminShell = lazy(() => import('./pages/AdminShell'));
 
 type RouteKey = 'home' | 'about' | 'service' | 'tracking' | 'blog' | 'contact' | 'admin';
@@ -34,25 +46,31 @@ function resolveRoute(pathname: string): RouteKey {
 export default function App() {
   const route = resolveRoute(typeof window !== 'undefined' ? window.location.pathname : '/');
 
+  let view;
   switch (route) {
     case 'admin':
-      return (
-        <Suspense fallback={<div style={{ padding: 24, fontFamily: 'sans-serif' }}>Loading Operations Admin...</div>}>
-          <AdminShell />
-        </Suspense>
-      );
+      view = <AdminShell />;
+      break;
     case 'about':
-      return <SiteAboutPage />;
+      view = <SiteAboutPage />;
+      break;
     case 'service':
-      return <SiteServicesPage />;
+      view = <SiteServicesPage />;
+      break;
     case 'tracking':
-      return <SiteTrackingPage />;
+      view = <SiteTrackingPage />;
+      break;
     case 'blog':
-      return <SiteBlogPage />;
+      view = <SiteBlogPage />;
+      break;
     case 'contact':
-      return <SiteContactPage />;
+      view = <SiteContactPage />;
+      break;
     case 'home':
     default:
-      return <SiteHomePage />;
+      view = <SiteHomePage />;
+      break;
   }
+
+  return <Suspense fallback={null}>{view}</Suspense>;
 }

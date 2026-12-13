@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ShipmentRouteMap } from '../components/tracking/ShipmentRouteMap';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ArrowRight, ArrowUpRight, Check, Search, Truck } from 'lucide-react';
+
+const ShipmentRouteMap = lazy(() =>
+  import('../components/tracking/ShipmentRouteMap').then((m) => ({
+    default: m.ShipmentRouteMap,
+  }))
+);
 import {
   formatDestinationLine,
   formatOriginLine,
@@ -444,7 +450,7 @@ export function SiteTrackingPage() {
                     </label>
                     <div className={'trk-input-wrap'}>
                       <span className={'trk-input-icon'} aria-hidden={'true'}>
-                        &#8981;
+                        <Search size={18} strokeWidth={2} />
                       </span>
                       <input
                         id={'trkInput'}
@@ -478,7 +484,7 @@ export function SiteTrackingPage() {
 
                   <div className={'trk-hero-actions'}>
                     <a className={'trk-contact-pill'} href={'/contact'}>
-                      Contact Haultrex <span aria-hidden={'true'}>&#8594;</span>
+                      Contact Haultrex <ArrowRight size={15} strokeWidth={2} aria-hidden={'true'} />
                     </a>
                   </div>
                 </div>
@@ -498,7 +504,7 @@ export function SiteTrackingPage() {
                 {!searchedCode && (
                   <div className={'trk-panel trk-empty'}>
                     <div className={'trk-empty-icon'} aria-hidden={'true'}>
-                      &#128666;
+                      <Truck size={32} strokeWidth={1.75} />
                     </div>
                     <h2 className={'text-xl trk-h'}>Where is my shipment?</h2>
                     <div className={'text-sm trk-sub'}>
@@ -517,7 +523,7 @@ export function SiteTrackingPage() {
                       <b>HTX-123456</b>. If you still need assistance, our dispatch team can help.
                     </div>
                     <a href={'/contact'} className={'trk-help'} style={{ marginTop: '1rem' }}>
-                      Contact Haultrex Dispatch <span aria-hidden={'true'}>&#8599;</span>
+                      Contact Haultrex Dispatch <ArrowUpRight size={15} strokeWidth={2} aria-hidden={'true'} />
                     </a>
                   </div>
                 )}
@@ -559,7 +565,11 @@ export function SiteTrackingPage() {
                             role={'listitem'}
                           >
                             <div className={'trk-dot'}>
-                              {stateClass === 'done' ? '✓' : index + 1}
+                              {stateClass === 'done' ? (
+                                <Check size={14} strokeWidth={3} aria-hidden={'true'} />
+                              ) : (
+                                index + 1
+                              )}
                             </div>
                             <div className={'trk-step-name'}>{stepName}</div>
                           </div>
@@ -637,10 +647,12 @@ export function SiteTrackingPage() {
                             )
                           }
                         >
-                          Print waybill &amp; invoice <span aria-hidden={'true'}>&#8599;</span>
+                          Print waybill &amp; invoice{' '}
+                          <ArrowUpRight size={15} strokeWidth={2} aria-hidden={'true'} />
                         </button>
                         <a href={'/contact'} className={'trk-help'}>
-                          Need help with this shipment? <span aria-hidden={'true'}>&#8599;</span>
+                          Need help with this shipment?{' '}
+                          <ArrowUpRight size={15} strokeWidth={2} aria-hidden={'true'} />
                         </a>
                       </div>
                     </div>
@@ -662,7 +674,41 @@ export function SiteTrackingPage() {
                       {matchedShipment ? `${matchedShipment.mode || 'Freight'} · Map view` : 'Map view'}
                     </span>
                   </div>
-                  <ShipmentRouteMap shipment={matchedShipment} updates={matchedUpdates} />
+                  {matchedShipment ? (
+                    <Suspense
+                      fallback={
+                        <div className={'trk-map-box'} aria-live={'polite'}>
+                          <div className={'trk-map-placeholder'} aria-hidden={'true'}>
+                            <div className={'trk-map-grid-bg'} />
+                            <div className={'trk-map-route-preview'}>
+                              <span className={'trk-map-pin'} />
+                              <span className={'trk-map-pin end'} />
+                            </div>
+                            <span className={'trk-map-placeholder-copy'}>Loading live route map...</span>
+                          </div>
+                        </div>
+                      }
+                    >
+                      <ShipmentRouteMap shipment={matchedShipment} updates={matchedUpdates} />
+                    </Suspense>
+                  ) : (
+                    <div
+                      className={'trk-map-box'}
+                      aria-label={'Shipment route map will appear after a tracking reference is entered'}
+                      aria-live={'polite'}
+                    >
+                      <div className={'trk-map-placeholder'} aria-hidden={'true'}>
+                        <div className={'trk-map-grid-bg'} />
+                        <div className={'trk-map-route-preview'}>
+                          <span className={'trk-map-pin'} />
+                          <span className={'trk-map-pin end'} />
+                        </div>
+                        <span className={'trk-map-placeholder-copy'}>
+                          Route map appears with shipment details
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </section>
 
                 <section className={'trk-panel'} aria-labelledby={'tracking-updates-title'}>
@@ -718,9 +764,9 @@ export function SiteTrackingPage() {
                 <details className={'trk-faq-item'}>
                   <summary>Why can’t I see a shipment here?</summary>
                   <p>
-                    When Supabase is not connected, this page reads records saved in this browser only.
-                    Shipments created on another device will not appear here until a shared database is
-                    connected or the record is entered in this workspace.
+                    Shipments appear once registered by Haultrex dispatch. Double-check your
+                    reference format (for example, HTX-123456) or contact dispatch if a recent
+                    booking has not appeared yet.
                   </p>
                 </details>
                 <details className={'trk-faq-item'}>
@@ -749,7 +795,7 @@ export function SiteTrackingPage() {
               </div>
               <a href={'/contact'} className={'trk-partner-btn'}>
                 <span>Contact Haultrex</span>
-                <span aria-hidden={'true'}>&#8594;</span>
+                <ArrowRight size={17} strokeWidth={2} aria-hidden={'true'} />
               </a>
             </div>
           </div>
