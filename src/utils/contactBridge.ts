@@ -105,7 +105,7 @@ export function initContactBridge(): () => void {
     }
 
     const tracking = generateTrackingNumber(shipmentRepository.loadAll().shipments);
-    shipmentRepository.createQuoteShipment({
+    await shipmentRepository.createQuoteShipmentAsync({
       trackingNumber: tracking,
       service,
       company: company || name || 'New Quote Request',

@@ -41,7 +41,9 @@ export default function AdminShell() {
 
     if (!authToken) return;
 
-    void shipmentRepository.syncFromServer();
+    void shipmentRepository.syncFromServer().then(() => {
+      refreshStore();
+    });
 
     const onStoreSync = () => refreshStore();
     window.addEventListener(STORE_SYNC_EVENT, onStoreSync);

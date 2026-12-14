@@ -1,6 +1,7 @@
 import {
   deleteSupabaseDraft,
   deleteSupabaseShipment,
+  fetchSupabaseShipmentByTracking,
   getSupabaseStatus,
   initSupabaseRuntimeConfig,
   insertSupabaseTrackingUpdate,
@@ -10,7 +11,7 @@ import {
   upsertSupabaseShipment,
 } from '../lib/supabaseClient';
 
-export { getSupabaseStatus };
+export { getSupabaseStatus, isSupabaseConfigured };
 
 export type ShipmentStatus =
   | 'Booked'
@@ -90,6 +91,12 @@ export type ShipmentStoreState = {
   drafts: EmailDraft[];
 };
 
+export type RepositoryMutationResult = {
+  ok: boolean;
+  state: ShipmentStoreState;
+  error?: string;
+};
+
 const STORAGE_KEY = 'haultrex.operations.store.v1';
 export const STORE_SYNC_EVENT = 'haultrex-store-updated';
 
@@ -107,9 +114,7 @@ export const SHIPMENT_STATUSES: ShipmentStatus[] = [
 ];
 
 export const SEED_SHIPMENTS: Shipment[] = [];
-
 export const SEED_TRACKING_UPDATES: TrackingUpdate[] = [];
-
 export const SEED_DRAFTS: EmailDraft[] = [];
 
 const LEGACY_MOCK_SHIPMENT_IDS = new Set([
@@ -182,15 +187,11 @@ export function readShipmentStore(): ShipmentStoreState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const initial = getDefaultStore();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-      return initial;
+      return getDefaultStore();
     }
     const parsed = JSON.parse(raw) as Partial<ShipmentStoreState>;
     if (!Array.isArray(parsed.shipments)) {
-      const initial = getDefaultStore();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-      return initial;
+      return getDefaultStore();
     }
     const rawState: ShipmentStoreState = {
       shipments: parsed.shipments.map((s) => ({
@@ -200,38 +201,22 @@ export function readShipmentStore(): ShipmentStoreState {
       trackingUpdates: Array.isArray(parsed.trackingUpdates) ? parsed.trackingUpdates : [],
       drafts: Array.isArray(parsed.drafts) ? parsed.drafts : [],
     };
-    const cleaned = stripLegacyMockRecords(rawState);
-    if (
-      cleaned.shipments.length !== rawState.shipments.length ||
-      cleaned.trackingUpdates.length !== rawState.trackingUpdates.length ||
-      cleaned.drafts.length !== rawState.drafts.length
-    ) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
-    }
-    return cleaned;
+    return stripLegacyMockRecords(rawState);
   } catch {
     return getDefaultStore();
   }
 }
 
-function writeShipmentStore(next: ShipmentStoreState): ShipmentStoreState {
+function writeShipmentCache(next: ShipmentStoreState): ShipmentStoreState {
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota issues; cloud store remains authoritative
+    }
     window.dispatchEvent(new CustomEvent(STORE_SYNC_EVENT));
   }
   return next;
-}
-
-function runAsync(task: () => Promise<unknown>): void {
-  if (typeof window === 'undefined') return;
-  void initSupabaseRuntimeConfig()
-    .then(() => {
-      if (!isSupabaseConfigured()) return;
-      return task();
-    })
-    .catch(() => {
-      // Keep local optimistic store if offline or Supabase is not yet configured
-    });
 }
 
 let inflightSync: Promise<ShipmentStoreState | null> | null = null;
@@ -253,7 +238,7 @@ export const shipmentRepository = {
       })
       .then((data) => {
         if (!data || !Array.isArray(data.shipments)) return null;
-        return writeShipmentStore(
+        return writeShipmentCache(
           stripLegacyMockRecords({
             shipments: data.shipments,
             trackingUpdates: Array.isArray(data.trackingUpdates) ? data.trackingUpdates : [],
@@ -268,8 +253,31 @@ export const shipmentRepository = {
     return inflightSync;
   },
 
-  saveShipment(shipment: Shipment, isUpdate: boolean): ShipmentStoreState {
+  async lookupTrackingAsync(rawCode: string): Promise<ShipmentStoreState | null> {
+    const normalized = normalizeTrackingCode(rawCode);
+    if (!normalized || !isSupabaseConfigured()) return null;
+
+    const found = await fetchSupabaseShipmentByTracking(normalized);
+    if (!found) return null;
+
     const current = readShipmentStore();
+    const otherShipments = current.shipments.filter((s) => s.id !== found.shipment.id);
+    const otherUpdates = current.trackingUpdates.filter((u) => u.shipmentId !== found.shipment.id);
+
+    return writeShipmentCache({
+      ...current,
+      shipments: [found.shipment, ...otherShipments],
+      trackingUpdates: [...found.updates, ...otherUpdates],
+    });
+  },
+
+  async saveShipmentAsync(
+    shipment: Shipment,
+    isUpdate: boolean
+  ): Promise<RepositoryMutationResult> {
+    await initSupabaseRuntimeConfig();
+    const current = readShipmentStore();
+
     const tracking = shipment.tracking.trim()
       ? normalizeTrackingCode(shipment.tracking)
       : generateTrackingNumber(current.shipments);
@@ -293,10 +301,6 @@ export const shipmentRepository = {
     if (!record.currentLocation && prevLocation) {
       record.currentLocation = prevLocation;
     }
-
-    const nextShipments = isUpdate
-      ? current.shipments.map((s) => (s.id === record.id ? record : s))
-      : [record, ...current.shipments];
 
     let nextUpdates = current.trackingUpdates;
     let initialUpdate: TrackingUpdate | undefined;
@@ -333,29 +337,43 @@ export const shipmentRepository = {
       nextUpdates = [initialUpdate, ...current.trackingUpdates];
     }
 
-    runAsync(() => upsertSupabaseShipment(record, initialUpdate));
+    const res = await upsertSupabaseShipment(record, initialUpdate);
+    if (!res.ok) {
+      return { ok: false, state: current, error: res.error };
+    }
 
-    return writeShipmentStore({
+    const nextShipments = isUpdate
+      ? current.shipments.map((s) => (s.id === record.id ? record : s))
+      : [record, ...current.shipments];
+
+    const nextState = writeShipmentCache({
       ...current,
       shipments: nextShipments,
       trackingUpdates: nextUpdates,
     });
+    return { ok: true, state: nextState };
   },
 
-  deleteShipment(id: string): ShipmentStoreState {
+  async deleteShipmentAsync(id: string): Promise<RepositoryMutationResult> {
+    await initSupabaseRuntimeConfig();
     const current = readShipmentStore();
-    runAsync(() => deleteSupabaseShipment(id));
-    return writeShipmentStore({
+    const res = await deleteSupabaseShipment(id);
+    if (!res.ok) {
+      return { ok: false, state: current, error: res.error };
+    }
+    const nextState = writeShipmentCache({
       ...current,
       shipments: current.shipments.filter((s) => s.id !== id),
       trackingUpdates: current.trackingUpdates.filter((u) => u.shipmentId !== id),
     });
+    return { ok: true, state: nextState };
   },
 
-  recordTrackingUpdate(
+  async recordTrackingUpdateAsync(
     shipmentId: string,
     input: Pick<TrackingUpdate, 'status' | 'location' | 'description'>
-  ): ShipmentStoreState {
+  ): Promise<RepositoryMutationResult> {
+    await initSupabaseRuntimeConfig();
     const current = readShipmentStore();
     const cleanLocation = input.location.trim();
     const newUpdate: TrackingUpdate = {
@@ -367,30 +385,37 @@ export const shipmentRepository = {
       timestamp: new Date().toISOString(),
     };
 
+    const res = await insertSupabaseTrackingUpdate(newUpdate);
+    if (!res.ok) {
+      return { ok: false, state: current, error: res.error };
+    }
+
     const nextShipments = current.shipments.map((s) =>
       s.id === shipmentId
         ? { ...s, status: input.status, currentLocation: cleanLocation || s.currentLocation }
         : s
     );
 
-    runAsync(() => insertSupabaseTrackingUpdate(newUpdate));
-
-    return writeShipmentStore({
+    const nextState = writeShipmentCache({
       ...current,
       shipments: nextShipments,
       trackingUpdates: [newUpdate, ...current.trackingUpdates],
     });
+    return { ok: true, state: nextState };
   },
 
-  setCurrentLocation(
+  async setCurrentLocationAsync(
     shipmentId: string,
     location: string,
     description?: string
-  ): ShipmentStoreState {
+  ): Promise<RepositoryMutationResult> {
+    await initSupabaseRuntimeConfig();
     const current = readShipmentStore();
     const cleanLocation = location.trim();
     const target = current.shipments.find((s) => s.id === shipmentId);
-    if (!target || !cleanLocation) return current;
+    if (!target || !cleanLocation) {
+      return { ok: false, state: current, error: 'Select a valid shipment and location.' };
+    }
 
     const newUpdate: TrackingUpdate = {
       id: makeId(),
@@ -401,20 +426,25 @@ export const shipmentRepository = {
       timestamp: new Date().toISOString(),
     };
 
+    const res = await insertSupabaseTrackingUpdate(newUpdate);
+    if (!res.ok) {
+      return { ok: false, state: current, error: res.error };
+    }
+
     const nextShipments = current.shipments.map((s) =>
       s.id === shipmentId ? { ...s, currentLocation: cleanLocation } : s
     );
 
-    runAsync(() => insertSupabaseTrackingUpdate(newUpdate));
-
-    return writeShipmentStore({
+    const nextState = writeShipmentCache({
       ...current,
       shipments: nextShipments,
       trackingUpdates: [newUpdate, ...current.trackingUpdates],
     });
+    return { ok: true, state: nextState };
   },
 
-  saveDraft(draft: EmailDraft): ShipmentStoreState {
+  async saveDraftAsync(draft: EmailDraft): Promise<RepositoryMutationResult> {
+    await initSupabaseRuntimeConfig();
     const current = readShipmentStore();
     const id = draft.id || makeId();
     const saved: EmailDraft = {
@@ -422,29 +452,39 @@ export const shipmentRepository = {
       id,
       updated: new Date().toISOString(),
     };
+
+    const res = await upsertSupabaseDraft(saved);
+    if (!res.ok) {
+      return { ok: false, state: current, error: res.error };
+    }
+
     const exists = current.drafts.some((d) => d.id === saved.id);
     const nextDrafts = exists
       ? current.drafts.map((d) => (d.id === saved.id ? saved : d))
       : [saved, ...current.drafts];
 
-    runAsync(() => upsertSupabaseDraft(saved));
-
-    return writeShipmentStore({
+    const nextState = writeShipmentCache({
       ...current,
       drafts: nextDrafts,
     });
+    return { ok: true, state: nextState };
   },
 
-  deleteDraft(id: string): ShipmentStoreState {
+  async deleteDraftAsync(id: string): Promise<RepositoryMutationResult> {
+    await initSupabaseRuntimeConfig();
     const current = readShipmentStore();
-    runAsync(() => deleteSupabaseDraft(id));
-    return writeShipmentStore({
+    const res = await deleteSupabaseDraft(id);
+    if (!res.ok) {
+      return { ok: false, state: current, error: res.error };
+    }
+    const nextState = writeShipmentCache({
       ...current,
       drafts: current.drafts.filter((d) => d.id !== id),
     });
+    return { ok: true, state: nextState };
   },
 
-  createQuoteShipment(params: {
+  async createQuoteShipmentAsync(params: {
     trackingNumber: string;
     service: string;
     company: string;
@@ -452,7 +492,7 @@ export const shipmentRepository = {
     email: string;
     phone: string;
     cargoNotes: string;
-  }): ShipmentStoreState {
+  }): Promise<RepositoryMutationResult> {
     const mode = params.service.toLowerCase().includes('air')
       ? 'Air'
       : params.service.toLowerCase().includes('ocean')
@@ -503,9 +543,8 @@ export const shipmentRepository = {
         `Quote request logged by ${params.contactName} (${params.service}).`,
     };
 
-    return this.saveShipment(record, false);
+    return this.saveShipmentAsync(record, false);
   },
-
 };
 
 export function getTrackingStage(status: ShipmentStatus): {

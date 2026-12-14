@@ -40,32 +40,44 @@ export function TrackingUpdatesModal({
   shipment: Shipment;
   updates: TrackingUpdate[];
   onClose: () => void;
-  onSave: (update: Pick<TrackingUpdate, 'status' | 'location' | 'description'>) => void;
+  onSave: (
+    update: Pick<TrackingUpdate, 'status' | 'location' | 'description'>
+  ) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const [status, setStatus] = useState<ShipmentStatus>(shipment.status);
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const history = [...updates]
     .filter((u) => u.shipmentId === shipment.id)
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanLocation = location.trim();
     if (!cleanLocation) {
       setError('Enter the location for this tracking update.');
       return;
     }
-    onSave({
-      status,
-      location: cleanLocation,
-      description: description.trim(),
-    });
-    setLocation('');
-    setDescription('');
+    setSaving(true);
     setError('');
+    try {
+      const result = await onSave({
+        status,
+        location: cleanLocation,
+        description: description.trim(),
+      });
+      if (!result.ok) {
+        setError(result.error || 'Could not save tracking update to Supabase.');
+        return;
+      }
+      setLocation('');
+      setDescription('');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -210,10 +222,11 @@ export function TrackingUpdatesModal({
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#EF3B24] hover:bg-[#C92F18] text-white text-xs font-semibold cursor-pointer"
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#EF3B24] hover:bg-[#C92F18] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>Save update</span>
+                  <span>{saving ? 'Saving...' : 'Save update'}</span>
                 </button>
               </div>
             </form>

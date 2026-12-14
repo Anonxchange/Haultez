@@ -71,6 +71,8 @@ export type SupabaseSyncStatus = {
   message: string;
 };
 
+export type SupabaseWriteResult = { ok: true } | { ok: false; error: string };
+
 let cachedClient: SupabaseClient | null = null;
 let cachedCombo = '';
 
@@ -94,8 +96,14 @@ export function getSupabaseStatus(): SupabaseSyncStatus {
 }
 
 function getSupabaseCredentials(): { url: string; key: string } {
-  const envUrl = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const envKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const envUrl = String(import.meta.env.VITE_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  const envKey = String(
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+      import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+      ''
+  ).trim();
   if (
     envUrl &&
     envKey &&
@@ -143,7 +151,10 @@ export async function extractEdgeFunctionError(error: unknown): Promise<string> 
   const errObj = error as { message?: string; context?: Response };
   if (errObj.context && typeof errObj.context.json === 'function') {
     try {
-      const payload = (await errObj.context.clone().json()) as { error?: string; message?: string };
+      const payload = (await errObj.context.clone().json()) as {
+        error?: string;
+        message?: string;
+      };
       if (payload?.error) return payload.error;
       if (payload?.message) return payload.message;
     } catch {
@@ -235,7 +246,7 @@ function toShipment(row: ShipmentRow, fallbackLocation = ''): Shipment {
   return {
     id: row.id,
     tracking: row.tracking,
-    created: row.created,
+    created: row.created || '',
     status: row.status as ShipmentStatus,
     currentLocation: (row.current_location || '').trim() || fallbackLocation,
     mode: row.mode,
@@ -257,14 +268,14 @@ function toShipment(row: ShipmentRow, fallbackLocation = ''): Shipment {
     destinationPostal: row.destination_postal,
     destinationCountry: row.destination_country,
     cargo: row.cargo,
-    packages: row.packages,
+    packages: String(row.packages ?? '1'),
     weight: row.weight,
     dimensions: row.dimensions,
     pickup: row.pickup,
     estimated: row.estimated,
-    customFee: row.custom_fee,
-    total: row.total,
-    paid: row.paid,
+    customFee: String(row.custom_fee ?? '0.00'),
+    total: String(row.total ?? '0.00'),
+    paid: String(row.paid ?? '0.00'),
     paymentMethod: row.payment_method,
     paymentReference: row.payment_reference,
     paymentStatus: row.payment_status as PaymentStatus,
@@ -297,14 +308,14 @@ function toShipmentRow(s: Shipment, includeCurrentLocation = true): ShipmentRow 
     destination_postal: s.destinationPostal,
     destination_country: s.destinationCountry,
     cargo: s.cargo,
-    packages: s.packages,
+    packages: String(s.packages || '1'),
     weight: s.weight,
     dimensions: s.dimensions,
     pickup: s.pickup,
     estimated: s.estimated,
-    custom_fee: s.customFee,
-    total: s.total,
-    paid: s.paid,
+    custom_fee: String(s.customFee || '0.00'),
+    total: String(s.total || '0.00'),
+    paid: String(s.paid || '0.00'),
     payment_method: s.paymentMethod,
     payment_reference: s.paymentReference,
     payment_status: s.paymentStatus,
@@ -316,13 +327,16 @@ function toShipmentRow(s: Shipment, includeCurrentLocation = true): ShipmentRow 
   return row;
 }
 
-function isMissingCurrentLocationColumn(err: { code?: string; message?: string } | null | undefined): boolean {
+function isMissingColumnError(
+  err: { code?: string; message?: string } | null | undefined,
+  columnName: string
+): boolean {
   if (!err) return false;
   const msg = (err.message || '').toLowerCase();
   return (
     err.code === 'PGRST204' ||
     err.code === '42703' ||
-    msg.includes('current_location')
+    msg.includes(columnName.toLowerCase())
   );
 }
 
@@ -375,11 +389,19 @@ function toDraftRow(d: EmailDraft): EmailDraftRow {
 function formatSupabaseError(err: { message?: string; code?: string } | null | undefined): string {
   if (!err) return 'Operations database error.';
   const msg = err.message || 'Database request failed.';
-  if (err.code === '42501' || msg.toLowerCase().includes('permission denied')) {
-    return 'Database access denied. Contact your operations administrator.';
+  const lower = msg.toLowerCase();
+  if (
+    err.code === '42501' ||
+    lower.includes('permission denied') ||
+    lower.includes('row-level security')
+  ) {
+    return 'Supabase permission denied (RLS). Confirm this operator account is added to public.admin_users with role = "admin" and re-run supabase/schema.sql.';
   }
-  if (msg.includes('does not exist') || err.code === '42P01' || err.code === 'PGRST205') {
-    return 'Operations database records could not be loaded.';
+  if (err.code === '23505' || lower.includes('duplicate key')) {
+    return 'A shipment with that tracking code already exists in Supabase.';
+  }
+  if (lower.includes('does not exist') || err.code === '42P01' || err.code === 'PGRST205') {
+    return 'Supabase tables are missing. Run supabase/schema.sql in your Supabase SQL Editor.';
   }
   return msg;
 }
@@ -387,14 +409,28 @@ function formatSupabaseError(err: { message?: string; code?: string } | null | u
 export async function loadSupabaseStore(): Promise<ShipmentStoreState | null> {
   await initSupabaseRuntimeConfig();
   const client = getSupabaseClient();
-  if (!client) return null;
+  if (!client) {
+    setSyncStatus({
+      state: 'not_configured',
+      message: 'Supabase URL or anon key is not configured for this environment.',
+    });
+    return null;
+  }
 
   try {
     const { data: sessionData } = await client.auth.getSession();
     const hasSession = Boolean(sessionData.session);
 
-    const [sRes, uRes, dRes] = await Promise.all([
-      client.from('shipments').select('*').order('created_at', { ascending: false }),
+    let sRes = await client
+      .from('shipments')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (sRes.error && isMissingColumnError(sRes.error, 'created_at')) {
+      sRes = await client.from('shipments').select('*').order('created', { ascending: false });
+    }
+
+    const [uRes, dRes] = await Promise.all([
       client.from('tracking_updates').select('*').order('timestamp', { ascending: false }),
       hasSession
         ? client.from('email_drafts').select('*').order('updated', { ascending: false })
@@ -414,8 +450,9 @@ export async function loadSupabaseStore(): Promise<ShipmentStoreState | null> {
       message: 'Connected to Operations Cloud.',
     });
 
-    const draftsData = !dRes.error && Array.isArray(dRes.data) ? (dRes.data as EmailDraftRow[]) : [];
-    const mappedUpdates = (uRes.data as TrackingUpdateRow[]).map(toUpdate);
+    const draftsData =
+      !dRes.error && Array.isArray(dRes.data) ? (dRes.data as EmailDraftRow[]) : [];
+    const mappedUpdates = ((uRes.data as TrackingUpdateRow[]) || []).map(toUpdate);
     const latestLocationMap = new Map<string, string>();
     for (const u of mappedUpdates) {
       if (!latestLocationMap.has(u.shipmentId) && u.location.trim()) {
@@ -424,7 +461,7 @@ export async function loadSupabaseStore(): Promise<ShipmentStoreState | null> {
     }
 
     return {
-      shipments: (sRes.data as ShipmentRow[]).map((row) =>
+      shipments: ((sRes.data as ShipmentRow[]) || []).map((row) =>
         toShipment(row, latestLocationMap.get(row.id) || '')
       ),
       trackingUpdates: mappedUpdates,
@@ -438,75 +475,143 @@ export async function loadSupabaseStore(): Promise<ShipmentStoreState | null> {
   }
 }
 
+export async function fetchSupabaseShipmentByTracking(
+  normalizedTracking: string
+): Promise<{ shipment: Shipment; updates: TrackingUpdate[] } | null> {
+  await initSupabaseRuntimeConfig();
+  const client = getSupabaseClient();
+  if (!client || !normalizedTracking) return null;
+
+  try {
+    const { data: row, error } = await client
+      .from('shipments')
+      .select('*')
+      .ilike('tracking', normalizedTracking)
+      .maybeSingle();
+
+    if (error || !row) return null;
+
+    const typedRow = row as ShipmentRow;
+    const { data: updateRows } = await client
+      .from('tracking_updates')
+      .select('*')
+      .eq('shipment_id', typedRow.id)
+      .order('timestamp', { ascending: false });
+
+    const updates = ((updateRows as TrackingUpdateRow[]) || []).map(toUpdate);
+    const latestLoc = updates.find((u) => u.location.trim())?.location.trim() || '';
+    return {
+      shipment: toShipment(typedRow, latestLoc),
+      updates,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function upsertSupabaseShipment(
   shipment: Shipment,
   initialUpdate?: TrackingUpdate
-): Promise<boolean> {
+): Promise<SupabaseWriteResult> {
   await initSupabaseRuntimeConfig();
   const client = getSupabaseClient();
-  if (!client) return false;
+  if (!client) {
+    return {
+      ok: false,
+      error: 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+    };
+  }
 
-  let { error } = await client.from('shipments').upsert(toShipmentRow(shipment, true));
-  if (error && isMissingCurrentLocationColumn(error)) {
-    const fallback = await client.from('shipments').upsert(toShipmentRow(shipment, false));
+  let { data, error } = await client
+    .from('shipments')
+    .upsert(toShipmentRow(shipment, true), { onConflict: 'id' })
+    .select('id');
+
+  if (error && isMissingColumnError(error, 'current_location')) {
+    const fallback = await client
+      .from('shipments')
+      .upsert(toShipmentRow(shipment, false), { onConflict: 'id' })
+      .select('id');
+    data = fallback.data;
     error = fallback.error;
   }
+
   if (error) {
     const reason = formatSupabaseError(error);
     console.warn('Supabase shipment upsert failed:', reason);
     setSyncStatus({ state: 'error', message: reason });
-    return false;
+    return { ok: false, error: reason };
+  }
+
+  if (!data || data.length === 0) {
+    const reason = 'Supabase did not confirm saving the shipment row.';
+    setSyncStatus({ state: 'error', message: reason });
+    return { ok: false, error: reason };
   }
 
   if (initialUpdate) {
     const { error: updErr } = await client
       .from('tracking_updates')
-      .upsert(toUpdateRow(initialUpdate));
+      .upsert(toUpdateRow(initialUpdate), { onConflict: 'id' });
     if (updErr) {
       const reason = formatSupabaseError(updErr);
       console.warn('Supabase initial tracking update failed:', reason);
       setSyncStatus({ state: 'error', message: reason });
-      return false;
+      return { ok: false, error: reason };
     }
   }
+
   setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
-  return true;
+  return { ok: true };
 }
 
-export async function deleteSupabaseShipment(id: string): Promise<boolean> {
+export async function deleteSupabaseShipment(id: string): Promise<SupabaseWriteResult> {
   await initSupabaseRuntimeConfig();
   const client = getSupabaseClient();
-  if (!client) return false;
+  if (!client) {
+    return {
+      ok: false,
+      error: 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+    };
+  }
 
   const { error } = await client.from('shipments').delete().eq('id', id);
   if (error) {
     const reason = formatSupabaseError(error);
     console.warn('Supabase shipment delete failed:', reason);
     setSyncStatus({ state: 'error', message: reason });
-    return false;
+    return { ok: false, error: reason };
   }
+
   setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
-  return true;
+  return { ok: true };
 }
 
-export async function insertSupabaseTrackingUpdate(update: TrackingUpdate): Promise<boolean> {
+export async function insertSupabaseTrackingUpdate(
+  update: TrackingUpdate
+): Promise<SupabaseWriteResult> {
   await initSupabaseRuntimeConfig();
   const client = getSupabaseClient();
-  if (!client) return false;
+  if (!client) {
+    return {
+      ok: false,
+      error: 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+    };
+  }
 
   const { error: uErr } = await client.from('tracking_updates').insert(toUpdateRow(update));
   if (uErr) {
     const reason = formatSupabaseError(uErr);
     console.warn('Supabase tracking update insert failed:', reason);
     setSyncStatus({ state: 'error', message: reason });
-    return false;
+    return { ok: false, error: reason };
   }
 
   let { error: sErr } = await client
     .from('shipments')
     .update({ status: update.status, current_location: update.location })
     .eq('id', update.shipmentId);
-  if (sErr && isMissingCurrentLocationColumn(sErr)) {
+  if (sErr && isMissingColumnError(sErr, 'current_location')) {
     const fallback = await client
       .from('shipments')
       .update({ status: update.status })
@@ -517,40 +622,55 @@ export async function insertSupabaseTrackingUpdate(update: TrackingUpdate): Prom
     const reason = formatSupabaseError(sErr);
     console.warn('Supabase shipment status sync failed:', reason);
     setSyncStatus({ state: 'error', message: reason });
-    return false;
+    return { ok: false, error: reason };
   }
+
   setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
-  return true;
+  return { ok: true };
 }
 
-export async function upsertSupabaseDraft(draft: EmailDraft): Promise<boolean> {
+export async function upsertSupabaseDraft(draft: EmailDraft): Promise<SupabaseWriteResult> {
   await initSupabaseRuntimeConfig();
   const client = getSupabaseClient();
-  if (!client) return false;
+  if (!client) {
+    return {
+      ok: false,
+      error: 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+    };
+  }
 
-  const { error } = await client.from('email_drafts').upsert(toDraftRow(draft));
+  const { error } = await client
+    .from('email_drafts')
+    .upsert(toDraftRow(draft), { onConflict: 'id' });
   if (error) {
     const reason = formatSupabaseError(error);
     console.warn('Supabase draft upsert failed:', reason);
     setSyncStatus({ state: 'error', message: reason });
-    return false;
+    return { ok: false, error: reason };
   }
+
   setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
-  return true;
+  return { ok: true };
 }
 
-export async function deleteSupabaseDraft(id: string): Promise<boolean> {
+export async function deleteSupabaseDraft(id: string): Promise<SupabaseWriteResult> {
   await initSupabaseRuntimeConfig();
   const client = getSupabaseClient();
-  if (!client) return false;
+  if (!client) {
+    return {
+      ok: false,
+      error: 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+    };
+  }
 
   const { error } = await client.from('email_drafts').delete().eq('id', id);
   if (error) {
     const reason = formatSupabaseError(error);
     console.warn('Supabase draft delete failed:', reason);
     setSyncStatus({ state: 'error', message: reason });
-    return false;
+    return { ok: false, error: reason };
   }
+
   setSyncStatus({ state: 'connected', message: 'Connected to Operations Cloud.' });
-  return true;
+  return { ok: true };
 }

@@ -16,6 +16,7 @@ import {
 import {
   formatDestinationLine,
   formatOriginLine,
+  getTrackingStage,
   normalizeTrackingCode,
   shipmentRepository,
   STORE_SYNC_EVENT,
@@ -194,20 +195,30 @@ export function SiteTrackingPage() {
     return normalizeTrackingCode(queryCode || hashCode || '');
   });
 
+  const [isCloudLoading, setIsCloudLoading] = useState<boolean>(true);
+
   useEffect(() => {
+    let active = true;
     const refreshFromLocal = () => {
       setStore(shipmentRepository.loadAll());
     };
 
-    void shipmentRepository.syncFromServer().then((next) => {
-      if (next) {
-        setStore(next);
-      }
-    });
+    void shipmentRepository
+      .syncFromServer()
+      .then((next) => {
+        if (!active) return;
+        if (next) {
+          setStore(next);
+        }
+      })
+      .finally(() => {
+        if (active) setIsCloudLoading(false);
+      });
 
     window.addEventListener('storage', refreshFromLocal);
     window.addEventListener(STORE_SYNC_EVENT, refreshFromLocal);
     return () => {
+      active = false;
       window.removeEventListener('storage', refreshFromLocal);
       window.removeEventListener(STORE_SYNC_EVENT, refreshFromLocal);
     };
@@ -246,6 +257,14 @@ export function SiteTrackingPage() {
           } catch {
             // Ignore URL history restrictions
           }
+        } else {
+          setIsCloudLoading(true);
+          void shipmentRepository
+            .lookupTrackingAsync(normalized)
+            .then((next) => {
+              if (next) setStore(next);
+            })
+            .finally(() => setIsCloudLoading(false));
         }
       }
     },
@@ -261,9 +280,17 @@ export function SiteTrackingPage() {
     ? 'Your reference is checked securely against available shipment records.'
     : matchedShipment
       ? `Shipment found · ${matchedShipment.status}`
-      : `No shipment was found for reference "${searchedCode}".`;
+      : isCloudLoading
+        ? `Checking live shipment records for "${searchedCode}"...`
+        : `No shipment was found for reference "${searchedCode}".`;
 
-  const searchStatusState = !searchedCode ? 'idle' : matchedShipment ? 'ok' : 'error';
+  const searchStatusState = !searchedCode
+    ? 'idle'
+    : matchedShipment
+      ? 'ok'
+      : isCloudLoading
+        ? 'idle'
+        : 'error';
   const fromPlace = matchedShipment ? formatOriginLine(matchedShipment) : '';
   const toPlace = matchedShipment ? formatDestinationLine(matchedShipment) : '';
 
@@ -281,11 +308,19 @@ export function SiteTrackingPage() {
   }, [matchedShipment, stopoverUpdate]);
 
   const progressSteps = useMemo(() => {
-    if (!matchedShipment) return BASE_STAGES.filter((s) => s.key !== 'stopover');
-    const hasStopover =
-      Boolean(stopoverPlace) || normalizedStatus(matchedShipment.status) === 'stopover';
-    return BASE_STAGES.filter((step) => hasStopover || step.key !== 'stopover');
-  }, [matchedShipment, stopoverPlace]);
+    if (!matchedShipment) {
+      return BASE_STAGES.filter((s) => s.key !== 'stopover' && s.key !== 'customs');
+    }
+    const norm = normalizedStatus(matchedShipment.status);
+    const hasStopover = Boolean(stopoverPlace) || norm === 'stopover';
+    const hasCustoms =
+      norm === 'held by customs' ||
+      matchedUpdates.some((u) => normalizedStatus(u.status) === 'held by customs');
+    return BASE_STAGES.filter(
+      (step) =>
+        (hasStopover || step.key !== 'stopover') && (hasCustoms || step.key !== 'customs')
+    );
+  }, [matchedShipment, stopoverPlace, matchedUpdates]);
 
   const customsIdx = useMemo(
     () => progressSteps.findIndex((step) => step.statuses.includes('held by customs')),
@@ -321,6 +356,24 @@ export function SiteTrackingPage() {
     },
     [matchedShipment, progressSteps, progressIndex, stopoverVisited]
   );
+
+  const progressMeta = useMemo(() => {
+    if (!matchedShipment) {
+      return { pct: 0, tone: 'default' as const, isAttention: false, delivered: false };
+    }
+    const stageInfo = getTrackingStage(matchedShipment.status);
+    const delivered = isDeliveredStatus(matchedShipment.status);
+    const norm = normalizedStatus(matchedShipment.status);
+    const isAttention = ['held by customs', 'delayed', 'exception', 'failed delivery'].includes(
+      norm
+    );
+    return {
+      pct: delivered ? 100 : stageInfo.pct,
+      tone: stageInfo.tone,
+      isAttention,
+      delivered,
+    };
+  }, [matchedShipment]);
 
   const latestLocationDisplay = useMemo(() => {
     if (!matchedShipment) return '';
@@ -714,14 +767,44 @@ export function SiteTrackingPage() {
                       className={'htx-track-progress-section'}
                       aria-label={'Shipment progress'}
                     >
-                      <h3>Shipment progress</h3>
+                      <div className={'htx-track-progress-head'}>
+                        <h3>Shipment progress</h3>
+                        <span
+                          className={'htx-track-progress-metric'}
+                          data-tone={progressMeta.tone}
+                        >
+                          {progressMeta.pct}% &middot; Stage{' '}
+                          {progressMeta.delivered
+                            ? progressSteps.length
+                            : Math.min(progressIndex + 1, progressSteps.length)}{' '}
+                          of {progressSteps.length}
+                        </span>
+                      </div>
+                      <div
+                        className={'htx-progress-meter'}
+                        role={'progressbar'}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={progressMeta.pct}
+                        aria-label={'Shipment completion percentage'}
+                      >
+                        <div
+                          key={`${matchedShipment.id}-${progressMeta.pct}`}
+                          className={'htx-progress-meter-fill'}
+                          data-tone={progressMeta.tone}
+                          data-active={progressMeta.delivered ? 'false' : 'true'}
+                          style={{ '--progress-width': `${progressMeta.pct}%` } as React.CSSProperties}
+                        />
+                      </div>
                       <ol
                         className={'htx-track-progress'}
                         style={{ '--steps-count': progressSteps.length } as React.CSSProperties}
                       >
                         {progressSteps.map((step, index) => {
                           const state = getStageState(index);
-                          const isAttention = index === customsIdx && state === 'current';
+                          const isAttention =
+                            state === 'current' &&
+                            (index === customsIdx || progressMeta.isAttention);
                           return (
                             <li
                               key={step.key}
@@ -732,9 +815,9 @@ export function SiteTrackingPage() {
                               <span className={'htx-track-progress-mark'} aria-hidden={'true'}>
                                 <span className={'htx-live-icon'}>
                                   {state === 'complete' ? (
-                                    <Check size={18} strokeWidth={2.2} />
+                                    <Check size={16} strokeWidth={2.5} />
                                   ) : (
-                                    renderStageIcon(step.icon, matchedShipment.mode || '', 18)
+                                    renderStageIcon(step.icon, matchedShipment.mode || '', 17)
                                   )}
                                 </span>
                               </span>
@@ -852,6 +935,21 @@ export function SiteTrackingPage() {
                     <p className={'htx-page-eyebrow'}>Shipment activity</p>
                     <h2 id={'tracking-updates-title'}>Recent updates</h2>
                   </div>
+                  {matchedShipment && (
+                    <span
+                      className={'htx-updates-live-badge'}
+                      data-delivered={progressMeta.delivered ? 'true' : undefined}
+                    >
+                      <span className={'htx-updates-live-dot'} aria-hidden={'true'} />
+                      <span>
+                        {progressMeta.delivered
+                          ? 'Delivered'
+                          : matchedUpdates.length > 0
+                            ? `${matchedUpdates.length} Live ${matchedUpdates.length === 1 ? 'update' : 'updates'}`
+                            : 'Live tracking'}
+                      </span>
+                    </span>
+                  )}
                 </div>
                 <div className={'htx-tracking-updates'} aria-live={'polite'}>
                   {!matchedShipment ? (
@@ -860,29 +958,79 @@ export function SiteTrackingPage() {
                     </p>
                   ) : (
                     <>
-                      {matchedUpdates.length === 0 && (
+                      {matchedUpdates.length === 0 ? (
                         <p
                           className={'htx-tracking-updates-empty'}
                           style={{ marginBottom: '1.25rem' }}
                         >
                           The shipment is on file. No location updates have been posted yet.
                         </p>
+                      ) : (
+                        <div className={'htx-live-feed-wrap'}>
+                          <ol className={'htx-live-feed'}>
+                            {matchedUpdates.map((event, idx) => {
+                              const isLatest = idx === 0;
+                              const evNorm = normalizedStatus(event.status);
+                              const evTone =
+                                evNorm === 'delivered'
+                                  ? 'delivered'
+                                  : ['held by customs', 'delayed', 'exception', 'failed delivery'].includes(
+                                        evNorm
+                                      )
+                                    ? 'attention'
+                                    : 'active';
+                              return (
+                                <li
+                                  key={event.id}
+                                  className={'htx-live-feed-item'}
+                                  data-latest={isLatest ? 'true' : undefined}
+                                  data-tone={evTone}
+                                  style={{ '--feed-index': String(idx) } as React.CSSProperties}
+                                >
+                                  <span className={'htx-live-feed-dot'} aria-hidden={'true'} />
+                                  <div className={'htx-live-feed-card'}>
+                                    <div className={'htx-live-feed-head'}>
+                                      <span className={'htx-live-feed-status'} data-tone={evTone}>
+                                        {event.status}
+                                      </span>
+                                      <time dateTime={event.timestamp}>
+                                        {dateTimeLabel(event.timestamp)}
+                                      </time>
+                                    </div>
+                                    {event.location && (
+                                      <p className={'htx-live-feed-location'}>
+                                        <MapPin size={14} strokeWidth={2} aria-hidden={'true'} />
+                                        <span>{event.location}</span>
+                                      </p>
+                                    )}
+                                    {event.description && (
+                                      <p className={'htx-live-feed-desc'}>{event.description}</p>
+                                    )}
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
                       )}
 
+                      <div className={'htx-live-milestones-label'}>Route milestones</div>
                       <ol className={'htx-live-timeline'}>
                         {progressSteps.map((stage, index) => {
                           const state = getStageState(index);
                           const events = updatesByStage[index] ?? [];
                           const latest = events[0];
                           const earlier = events.slice(1);
-                          const isAttention = index === customsIdx && state === 'current';
+                          const isAttention =
+                            state === 'current' &&
+                            (index === customsIdx || progressMeta.isAttention);
                           const known = state !== 'upcoming';
 
                           const fallbackPlace = !known
                             ? ''
                             : state === 'current' && (matchedShipment.currentLocation || '').trim()
                               ? matchedShipment.currentLocation.trim()
-                              : index <= 1
+                              : index === 0
                                 ? fromPlace
                                 : index === progressSteps.length - 1
                                   ? toPlace
@@ -912,7 +1060,11 @@ export function SiteTrackingPage() {
                             >
                               <span className={'htx-live-stage-mark'} aria-hidden={'true'}>
                                 <span className={'htx-live-icon'}>
-                                  {renderStageIcon(stage.icon, matchedShipment.mode || '', 22)}
+                                  {state === 'complete' ? (
+                                    <Check size={20} strokeWidth={2.4} />
+                                  ) : (
+                                    renderStageIcon(stage.icon, matchedShipment.mode || '', 21)
+                                  )}
                                 </span>
                               </span>
 
@@ -973,7 +1125,10 @@ export function SiteTrackingPage() {
                                   <ul className={'htx-live-stage-history'}>
                                     {earlier.map((event) => (
                                       <li key={event.id}>
-                                        <span>{event.location || event.status}</span>
+                                        <span>
+                                          <strong>{event.location || event.status}</strong>
+                                          {event.description ? ` — ${event.description}` : ''}
+                                        </span>
                                         <time>{dateTimeLabel(event.timestamp)}</time>
                                       </li>
                                     ))}

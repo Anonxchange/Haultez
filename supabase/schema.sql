@@ -6,6 +6,7 @@ create table if not exists public.shipments (
   tracking text not null unique,
   created text not null,
   status text not null,
+  current_location text not null default '',
   mode text not null,
   carrier text not null default '',
   sender text not null default '',
@@ -39,6 +40,9 @@ create table if not exists public.shipments (
   notes text not null default '',
   created_at timestamptz not null default now()
 );
+
+alter table public.shipments
+  add column if not exists current_location text not null default '';
 
 create index if not exists idx_shipments_tracking on public.shipments (tracking);
 

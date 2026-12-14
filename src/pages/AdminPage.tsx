@@ -218,9 +218,10 @@ function ShipmentModal({
   shipment?: Shipment;
   latestLocation?: string;
   onClose: () => void;
-  onSave: (s: Shipment) => void;
+  onSave: (s: Shipment) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [currentLocation, setCurrentLocation] = useState(
     shipment?.currentLocation || latestLocation || ''
   );
@@ -232,7 +233,7 @@ function ShipmentModal({
   const [customFee, setCustomFee] = useState(shipment?.customFee || '0.00');
   const calculatedTotal = (Number(baseCharge) || 0) + (Number(customFee) || 0);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const values = Object.fromEntries(fd.entries()) as Record<string, string>;
@@ -276,7 +277,16 @@ function ShipmentModal({
             ? 'Partial'
             : ((clean.paymentStatus as Shipment['paymentStatus']) || 'Pending'),
     };
-    onSave(record);
+    setError('');
+    setSaving(true);
+    try {
+      const result = await onSave(record);
+      if (!result.ok) {
+        setError(result.error || 'Failed to save shipment to Supabase.');
+      }
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -481,16 +491,24 @@ function ShipmentModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-lg border border-black/15 text-xs font-semibold text-[#191919] hover:border-[#191919] cursor-pointer"
+              disabled={saving}
+              className="px-4 py-2.5 rounded-lg border border-black/15 text-xs font-semibold text-[#191919] hover:border-[#191919] disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#EF3B24] hover:bg-[#C92F18] text-white text-xs font-semibold cursor-pointer"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#EF3B24] hover:bg-[#C92F18] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              <span>{shipment ? 'Save changes' : 'Create shipment'}</span>
+              <span>
+                {saving
+                  ? 'Saving to cloud...'
+                  : shipment
+                    ? 'Save changes'
+                    : 'Create shipment'}
+              </span>
             </button>
           </div>
         </form>
@@ -518,20 +536,32 @@ function DetailPanel({
   onTracking: () => void;
   onTrackPublic: () => void;
   onPrepareEmail: () => void;
-  onSetLocation: (location: string) => void;
+  onSetLocation: (location: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const balance = Math.max(0, Number(shipment.total) - Number(shipment.paid));
   const [locationInput, setLocationInput] = useState(currentLocation);
+  const [updatingLocation, setUpdatingLocation] = useState(false);
+  const [locationError, setLocationError] = useState('');
 
   useEffect(() => {
     setLocationInput(currentLocation);
+    setLocationError('');
   }, [shipment.id, currentLocation]);
 
-  function handleLocationSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleLocationSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const trimmed = locationInput.trim();
     if (!trimmed) return;
-    onSetLocation(trimmed);
+    setUpdatingLocation(true);
+    setLocationError('');
+    try {
+      const res = await onSetLocation(trimmed);
+      if (!res.ok) {
+        setLocationError(res.error || 'Could not update location in Supabase.');
+      }
+    } finally {
+      setUpdatingLocation(false);
+    }
   }
 
   return (
@@ -600,13 +630,18 @@ function DetailPanel({
             />
             <button
               type="submit"
-              disabled={!locationInput.trim() || locationInput.trim() === currentLocation}
+              disabled={
+                updatingLocation || !locationInput.trim() || locationInput.trim() === currentLocation
+              }
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#191919] hover:bg-[#333333] disabled:opacity-45 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <MapPin className="w-3.5 h-3.5" />
-              <span>Set location</span>
+              <span>{updatingLocation ? 'Saving...' : 'Set location'}</span>
             </button>
           </div>
+          {locationError && (
+            <div className="text-[11px] text-[#C92F18] font-medium pt-0.5">{locationError}</div>
+          )}
         </form>
 
         <div className="flex flex-wrap gap-2">
@@ -825,27 +860,37 @@ export function AdminPage({
   ).length;
   const bookedCount = shipments.filter((s) => s.status === 'Booked').length;
 
-  function handleSaveShipment(record: Shipment) {
+  async function handleSaveShipment(
+    record: Shipment
+  ): Promise<{ ok: boolean; error?: string }> {
     const isUpdate = shipments.some((s) => s.id === record.id);
-    const nextStore = shipmentRepository.saveShipment(record, isUpdate);
+    const result = await shipmentRepository.saveShipmentAsync(record, isUpdate);
     onRefreshStore();
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
     const savedRecord =
-      nextStore.shipments.find((s) => s.id === record.id) ?? nextStore.shipments[0];
+      result.state.shipments.find((s) => s.id === record.id) ?? result.state.shipments[0];
     if (savedRecord) setSelectedId(savedRecord.id);
     setEditing(undefined);
     setTab('shipments');
     notify(
       isUpdate
-        ? `Updated ${savedRecord?.tracking ?? record.tracking} and synced to Tracker.`
-        : `Created ${savedRecord?.tracking ?? ''} and synced to Tracker.`
+        ? `Updated ${savedRecord?.tracking ?? record.tracking} in Supabase & Tracker.`
+        : `Saved ${savedRecord?.tracking ?? ''} to Supabase & synced to Tracker.`
     );
+    return { ok: true };
   }
 
-  function handleDeleteShipment(s: Shipment) {
-    shipmentRepository.deleteShipment(s.id);
+  async function handleDeleteShipment(s: Shipment) {
+    const result = await shipmentRepository.deleteShipmentAsync(s.id);
     onRefreshStore();
+    if (!result.ok) {
+      notify(result.error || `Failed to delete ${s.tracking} from Supabase.`);
+      return;
+    }
     setConfirmDelete(null);
-    notify(`Deleted ${s.tracking}.`);
+    notify(`Deleted ${s.tracking} from Supabase.`);
   }
 
   const latestLocationMap = useMemo(() => {
@@ -864,21 +909,35 @@ export function AdminPage({
   const getResolvedLocation = (s: Shipment): string =>
     (s.currentLocation || latestLocationMap.get(s.id) || '').trim();
 
-  function handleSaveTrackingUpdate(
+  async function handleSaveTrackingUpdate(
     input: Pick<TrackingUpdate, 'status' | 'location' | 'description'>
-  ) {
-    if (!trackingModalShipment) return;
-    shipmentRepository.recordTrackingUpdate(trackingModalShipment.id, input);
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!trackingModalShipment) return { ok: false, error: 'No shipment selected.' };
+    const result = await shipmentRepository.recordTrackingUpdateAsync(
+      trackingModalShipment.id,
+      input
+    );
     onRefreshStore();
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
     setSelectedId(trackingModalShipment.id);
-    notify(`Saved tracking checkpoint for ${trackingModalShipment.tracking}. Live Tracker updated.`);
+    notify(`Saved tracking checkpoint for ${trackingModalShipment.tracking} to Supabase.`);
+    return { ok: true };
   }
 
-  function handleSetCurrentLocation(shipment: Shipment, nextLocation: string) {
-    shipmentRepository.setCurrentLocation(shipment.id, nextLocation);
+  async function handleSetCurrentLocation(
+    shipment: Shipment,
+    nextLocation: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    const result = await shipmentRepository.setCurrentLocationAsync(shipment.id, nextLocation);
     onRefreshStore();
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
     setSelectedId(shipment.id);
-    notify(`Updated current location for ${shipment.tracking} to ${nextLocation}.`);
+    notify(`Updated current location for ${shipment.tracking} in Supabase.`);
+    return { ok: true };
   }
 
   function prepareDraft(s?: Shipment) {
@@ -894,7 +953,7 @@ export function AdminPage({
     setTab('emails');
   }
 
-  function handleSaveDraft(e: FormEvent) {
+  async function handleSaveDraft(e: FormEvent) {
     e.preventDefault();
     const match = shipments.find((s) => s.tracking === draftTracking);
     const draft: EmailDraft = {
@@ -906,10 +965,15 @@ export function AdminPage({
       body: draftBody,
       updated: new Date().toISOString(),
     };
-    const next = shipmentRepository.saveDraft(draft);
+    const res = await shipmentRepository.saveDraftAsync(draft);
     onRefreshStore();
-    setEditingDraftId(next.drafts[0]?.id ?? draft.id);
-    notify(`Unsent email draft saved${match ? ` for ${match.tracking}` : ''}.`);
+    if (!res.ok) {
+      setEmailSendError(res.error || 'Could not save draft to Supabase.');
+      return;
+    }
+    setEmailSendError('');
+    setEditingDraftId(res.state.drafts[0]?.id ?? draft.id);
+    notify(`Draft saved to Supabase${match ? ` for ${match.tracking}` : ''}.`);
   }
 
   function getTemplateContext() {
@@ -977,7 +1041,7 @@ export function AdminPage({
 
       const recipientShown = data.to || draftRecipient.trim();
       if (editingDraftId) {
-        shipmentRepository.deleteDraft(editingDraftId);
+        await shipmentRepository.deleteDraftAsync(editingDraftId);
         onRefreshStore();
       }
       setEditingDraftId(null);
@@ -1066,9 +1130,13 @@ export function AdminPage({
             <button
               type="button"
               onClick={() => {
-                void shipmentRepository.syncFromServer().then(() => {
+                void shipmentRepository.syncFromServer().then((next) => {
                   onRefreshStore();
-                  notify('Synced with database.');
+                  notify(
+                    next
+                      ? 'Synced with Supabase database.'
+                      : getSupabaseStatus().message || 'Could not reach Supabase.'
+                  );
                 });
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-black/12 hover:border-[#191919] text-[#191919] font-medium cursor-pointer"
@@ -1082,6 +1150,33 @@ export function AdminPage({
       </div>
 
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-10 space-y-8">
+        {(supabaseStatus.state === 'error' || supabaseStatus.state === 'not_configured') && (
+          <div
+            role="alert"
+            className="rounded-xl bg-[#FBE7E3] border border-[#EF3B24]/40 px-5 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#C92F18]"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold">Supabase cloud sync issue</div>
+                <div className="mt-0.5 text-[#7F1D1D]">{supabaseStatus.message}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void shipmentRepository.syncFromServer().then(() => {
+                  onRefreshStore();
+                });
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#EF3B24]/30 hover:border-[#C92F18] text-xs font-semibold text-[#C92F18] cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry Sync</span>
+            </button>
+          </div>
+        )}
+
         <div className="flex items-center justify-between text-xs text-[#616161] pb-4 border-b border-black/10">
           <span>
             Haultrex Global Logistics /{' '}
@@ -1595,9 +1690,14 @@ export function AdminPage({
                           type="button"
                           aria-label="Delete draft"
                           onClick={() => {
-                            shipmentRepository.deleteDraft(d.id);
-                            onRefreshStore();
-                            if (editingDraftId === d.id) setEditingDraftId(null);
+                            void shipmentRepository.deleteDraftAsync(d.id).then((res) => {
+                              onRefreshStore();
+                              if (!res.ok) {
+                                notify(res.error || 'Could not delete draft from Supabase.');
+                                return;
+                              }
+                              if (editingDraftId === d.id) setEditingDraftId(null);
+                            });
                           }}
                           className="p-1.5 rounded text-[#616161] hover:text-[#C92F18] cursor-pointer"
                         >
