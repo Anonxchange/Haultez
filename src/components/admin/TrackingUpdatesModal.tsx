@@ -109,6 +109,13 @@ export function TrackingUpdatesModal({
                 {shipment.tracking}
               </div>
             </div>
+            <div>
+              <div className="text-xs text-[#616161]">Current location</div>
+              <div className="text-xs font-semibold text-[#191919] flex items-center gap-1 mt-0.5">
+                <MapPin className="w-3.5 h-3.5 text-[#EF3B24] shrink-0" />
+                <span>{shipment.currentLocation || history[0]?.location || 'Not set'}</span>
+              </div>
+            </div>
             <div className="sm:text-right">
               <div className="text-xs text-[#616161]">Current live status</div>
               <StatusText status={shipment.status} />

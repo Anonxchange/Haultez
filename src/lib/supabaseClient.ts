@@ -13,6 +13,7 @@ interface ShipmentRow {
   tracking: string;
   created: string;
   status: string;
+  current_location?: string | null;
   mode: string;
   carrier: string;
   sender: string;
@@ -230,12 +231,13 @@ export async function verifySupabaseAdminAccess(): Promise<
   };
 }
 
-function toShipment(row: ShipmentRow): Shipment {
+function toShipment(row: ShipmentRow, fallbackLocation = ''): Shipment {
   return {
     id: row.id,
     tracking: row.tracking,
     created: row.created,
     status: row.status as ShipmentStatus,
+    currentLocation: (row.current_location || '').trim() || fallbackLocation,
     mode: row.mode,
     carrier: row.carrier,
     sender: row.sender,
@@ -270,8 +272,8 @@ function toShipment(row: ShipmentRow): Shipment {
   };
 }
 
-function toShipmentRow(s: Shipment): ShipmentRow {
-  return {
+function toShipmentRow(s: Shipment, includeCurrentLocation = true): ShipmentRow {
+  const row: ShipmentRow = {
     id: s.id,
     tracking: s.tracking,
     created: s.created,
@@ -308,6 +310,20 @@ function toShipmentRow(s: Shipment): ShipmentRow {
     payment_status: s.paymentStatus,
     notes: s.notes,
   };
+  if (includeCurrentLocation) {
+    row.current_location = s.currentLocation || '';
+  }
+  return row;
+}
+
+function isMissingCurrentLocationColumn(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const msg = (err.message || '').toLowerCase();
+  return (
+    err.code === 'PGRST204' ||
+    err.code === '42703' ||
+    msg.includes('current_location')
+  );
 }
 
 function toUpdate(row: TrackingUpdateRow): TrackingUpdate {
@@ -399,10 +415,19 @@ export async function loadSupabaseStore(): Promise<ShipmentStoreState | null> {
     });
 
     const draftsData = !dRes.error && Array.isArray(dRes.data) ? (dRes.data as EmailDraftRow[]) : [];
+    const mappedUpdates = (uRes.data as TrackingUpdateRow[]).map(toUpdate);
+    const latestLocationMap = new Map<string, string>();
+    for (const u of mappedUpdates) {
+      if (!latestLocationMap.has(u.shipmentId) && u.location.trim()) {
+        latestLocationMap.set(u.shipmentId, u.location.trim());
+      }
+    }
 
     return {
-      shipments: (sRes.data as ShipmentRow[]).map(toShipment),
-      trackingUpdates: (uRes.data as TrackingUpdateRow[]).map(toUpdate),
+      shipments: (sRes.data as ShipmentRow[]).map((row) =>
+        toShipment(row, latestLocationMap.get(row.id) || '')
+      ),
+      trackingUpdates: mappedUpdates,
       drafts: draftsData.map(toDraft),
     };
   } catch (err) {
@@ -421,7 +446,11 @@ export async function upsertSupabaseShipment(
   const client = getSupabaseClient();
   if (!client) return false;
 
-  const { error } = await client.from('shipments').upsert(toShipmentRow(shipment));
+  let { error } = await client.from('shipments').upsert(toShipmentRow(shipment, true));
+  if (error && isMissingCurrentLocationColumn(error)) {
+    const fallback = await client.from('shipments').upsert(toShipmentRow(shipment, false));
+    error = fallback.error;
+  }
   if (error) {
     const reason = formatSupabaseError(error);
     console.warn('Supabase shipment upsert failed:', reason);
@@ -473,10 +502,17 @@ export async function insertSupabaseTrackingUpdate(update: TrackingUpdate): Prom
     return false;
   }
 
-  const { error: sErr } = await client
+  let { error: sErr } = await client
     .from('shipments')
-    .update({ status: update.status })
+    .update({ status: update.status, current_location: update.location })
     .eq('id', update.shipmentId);
+  if (sErr && isMissingCurrentLocationColumn(sErr)) {
+    const fallback = await client
+      .from('shipments')
+      .update({ status: update.status })
+      .eq('id', update.shipmentId);
+    sErr = fallback.error;
+  }
   if (sErr) {
     const reason = formatSupabaseError(sErr);
     console.warn('Supabase shipment status sync failed:', reason);

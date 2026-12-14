@@ -103,14 +103,19 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
         [shipment.destinationCity, shipment.destinationRegion, shipment.destinationCountry]
           .filter(Boolean)
           .join(', ') || toPlace;
+      const explicitCurrentLoc = (shipment.currentLocation || '').trim();
 
       const fastOrigin = matchKnownHubCoords(originQuery) || [39.8283, -98.5795];
       const fastDest = matchKnownHubCoords(destQuery) || [51.5074, -0.1278];
+      const fastExplicitCurrent = explicitCurrentLoc
+        ? matchKnownHubCoords(explicitCurrentLoc)
+        : null;
 
       const buildStops = (
         originCoords: [number, number],
         destCoords: [number, number],
-        checkpointCoords: Array<[number, number] | null>
+        checkpointCoords: Array<[number, number] | null>,
+        explicitCurrentCoords: [number, number] | null
       ): ResolvedStop[] => {
         const stops: ResolvedStop[] = [
           {
@@ -123,9 +128,14 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
 
         const stage = getTrackingStage(shipment.status);
         const total = chronologicalUpdates.length;
+        const latestUpdateLoc =
+          total > 0 ? (chronologicalUpdates[total - 1]?.location || '').trim() : '';
+        const hasDifferentExplicitCurrent =
+          Boolean(explicitCurrentLoc) &&
+          explicitCurrentLoc.toLowerCase() !== latestUpdateLoc.toLowerCase();
 
         chronologicalUpdates.forEach((upd, idx) => {
-          const isLatest = idx === total - 1;
+          const isLatest = idx === total - 1 && !hasDifferentExplicitCurrent;
           const exact = checkpointCoords[idx];
           const jitterLat = exact ? (idx % 2 === 0 ? 0.01 : -0.01) * Math.floor(idx / 2) : 0;
           const coords: [number, number] = exact
@@ -143,13 +153,24 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
           });
         });
 
-        if (total === 0 && shipment.status !== 'Delivered') {
+        if (hasDifferentExplicitCurrent && shipment.status !== 'Delivered') {
           const t = Math.max(0.15, Math.min(0.85, stage.pct / 100));
           stops.push({
             kind: 'current',
-            label: `${shipment.status}`,
-            sublabel: 'Corridor checkpoint',
-            coords: [
+            label: explicitCurrentLoc,
+            sublabel: `${shipment.status} · Current location`,
+            coords: explicitCurrentCoords || [
+              originCoords[0] + (destCoords[0] - originCoords[0]) * t,
+              originCoords[1] + (destCoords[1] - originCoords[1]) * t,
+            ],
+          });
+        } else if (total === 0 && shipment.status !== 'Delivered') {
+          const t = Math.max(0.15, Math.min(0.85, stage.pct / 100));
+          stops.push({
+            kind: 'current',
+            label: explicitCurrentLoc || `${shipment.status}`,
+            sublabel: explicitCurrentLoc ? `${shipment.status} · Current location` : 'Corridor checkpoint',
+            coords: explicitCurrentCoords || [
               originCoords[0] + (destCoords[0] - originCoords[0]) * t,
               originCoords[1] + (destCoords[1] - originCoords[1]) * t,
             ],
@@ -171,18 +192,26 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
         matchKnownHubCoords(u.location)
       );
       if (!cancelled) {
-        setResolvedStops(buildStops(fastOrigin, fastDest, fastCheckpointCoords));
+        setResolvedStops(
+          buildStops(fastOrigin, fastDest, fastCheckpointCoords, fastExplicitCurrent)
+        );
       }
 
-      const [geoOrigin, geoDest, ...geoCheckpoints] = await Promise.all([
+      const [geoOrigin, geoDest, geoExplicitCurrent, ...geoCheckpoints] = await Promise.all([
         geocodeLocation(originQuery),
         geocodeLocation(destQuery),
+        explicitCurrentLoc ? geocodeLocation(explicitCurrentLoc) : Promise.resolve(null),
         ...chronologicalUpdates.map((u) => geocodeLocation(u.location)),
       ]);
 
       if (cancelled) return;
       setResolvedStops(
-        buildStops(geoOrigin || fastOrigin, geoDest || fastDest, geoCheckpoints)
+        buildStops(
+          geoOrigin || fastOrigin,
+          geoDest || fastDest,
+          geoCheckpoints,
+          geoExplicitCurrent || fastExplicitCurrent
+        )
       );
     };
 

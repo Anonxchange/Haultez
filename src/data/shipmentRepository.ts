@@ -40,6 +40,7 @@ export type Shipment = {
   tracking: string;
   created: string;
   status: ShipmentStatus;
+  currentLocation: string;
   mode: string;
   carrier: string;
   sender: string;
@@ -192,7 +193,10 @@ export function readShipmentStore(): ShipmentStoreState {
       return initial;
     }
     const rawState: ShipmentStoreState = {
-      shipments: parsed.shipments,
+      shipments: parsed.shipments.map((s) => ({
+        ...s,
+        currentLocation: typeof s.currentLocation === 'string' ? s.currentLocation : '',
+      })),
       trackingUpdates: Array.isArray(parsed.trackingUpdates) ? parsed.trackingUpdates : [],
       drafts: Array.isArray(parsed.drafts) ? parsed.drafts : [],
     };
@@ -270,7 +274,25 @@ export const shipmentRepository = {
       ? normalizeTrackingCode(shipment.tracking)
       : generateTrackingNumber(current.shipments);
     const id = shipment.id || makeId();
-    const record: Shipment = { ...shipment, id, tracking };
+    const cleanCurrentLocation = (shipment.currentLocation || '').trim();
+    const record: Shipment = {
+      ...shipment,
+      id,
+      tracking,
+      currentLocation: cleanCurrentLocation,
+    };
+
+    const previous = isUpdate ? current.shipments.find((s) => s.id === record.id) : undefined;
+    const latestPrevUpdateLoc = isUpdate
+      ? current.trackingUpdates
+          .filter((u) => u.shipmentId === record.id)
+          .sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0]?.location || ''
+      : '';
+    const prevLocation = (previous?.currentLocation || latestPrevUpdateLoc).trim();
+
+    if (!record.currentLocation && prevLocation) {
+      record.currentLocation = prevLocation;
+    }
 
     const nextShipments = isUpdate
       ? current.shipments.map((s) => (s.id === record.id ? record : s))
@@ -280,8 +302,12 @@ export const shipmentRepository = {
     let initialUpdate: TrackingUpdate | undefined;
     if (!isUpdate) {
       const originLabel =
+        record.currentLocation ||
         [record.originCity, record.originCountry].filter(Boolean).join(', ') ||
         'Haultrex Dispatch Desk';
+      if (!record.currentLocation) {
+        record.currentLocation = originLabel;
+      }
       initialUpdate = {
         id: makeId(),
         shipmentId: record.id,
@@ -289,6 +315,19 @@ export const shipmentRepository = {
         location: originLabel,
         description:
           record.notes || `Shipment ${record.tracking} registered (${record.mode} freight).`,
+        timestamp: new Date().toISOString(),
+      };
+      nextUpdates = [initialUpdate, ...current.trackingUpdates];
+    } else if (
+      cleanCurrentLocation &&
+      cleanCurrentLocation.toLowerCase() !== prevLocation.toLowerCase()
+    ) {
+      initialUpdate = {
+        id: makeId(),
+        shipmentId: record.id,
+        status: record.status,
+        location: cleanCurrentLocation,
+        description: `Current location updated to ${cleanCurrentLocation}.`,
         timestamp: new Date().toISOString(),
       };
       nextUpdates = [initialUpdate, ...current.trackingUpdates];
@@ -318,17 +357,52 @@ export const shipmentRepository = {
     input: Pick<TrackingUpdate, 'status' | 'location' | 'description'>
   ): ShipmentStoreState {
     const current = readShipmentStore();
+    const cleanLocation = input.location.trim();
     const newUpdate: TrackingUpdate = {
       id: makeId(),
       shipmentId,
       status: input.status,
-      location: input.location.trim(),
+      location: cleanLocation,
       description: input.description.trim(),
       timestamp: new Date().toISOString(),
     };
 
     const nextShipments = current.shipments.map((s) =>
-      s.id === shipmentId ? { ...s, status: input.status } : s
+      s.id === shipmentId
+        ? { ...s, status: input.status, currentLocation: cleanLocation || s.currentLocation }
+        : s
+    );
+
+    runAsync(() => insertSupabaseTrackingUpdate(newUpdate));
+
+    return writeShipmentStore({
+      ...current,
+      shipments: nextShipments,
+      trackingUpdates: [newUpdate, ...current.trackingUpdates],
+    });
+  },
+
+  setCurrentLocation(
+    shipmentId: string,
+    location: string,
+    description?: string
+  ): ShipmentStoreState {
+    const current = readShipmentStore();
+    const cleanLocation = location.trim();
+    const target = current.shipments.find((s) => s.id === shipmentId);
+    if (!target || !cleanLocation) return current;
+
+    const newUpdate: TrackingUpdate = {
+      id: makeId(),
+      shipmentId,
+      status: target.status,
+      location: cleanLocation,
+      description: description?.trim() || `Location updated to ${cleanLocation}.`,
+      timestamp: new Date().toISOString(),
+    };
+
+    const nextShipments = current.shipments.map((s) =>
+      s.id === shipmentId ? { ...s, currentLocation: cleanLocation } : s
     );
 
     runAsync(() => insertSupabaseTrackingUpdate(newUpdate));
@@ -393,6 +467,7 @@ export const shipmentRepository = {
       tracking: normalizeTrackingCode(params.trackingNumber),
       created: nowDate,
       status: 'Booked',
+      currentLocation: 'Seattle, WA, US',
       mode,
       carrier: 'Haultrex Dispatch Review',
       sender: params.company || params.contactName,

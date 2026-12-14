@@ -54,6 +54,7 @@ interface AdminPageProps {
 
 const emptyShipment: Omit<Shipment, 'id' | 'tracking' | 'created'> = {
   status: 'Booked',
+  currentLocation: '',
   mode: 'Air',
   carrier: 'Haultrex Express Corridor',
   sender: '',
@@ -209,10 +210,12 @@ function AddressFields({
 
 function ShipmentModal({
   shipment,
+  latestLocation,
   onClose,
   onSave,
 }: {
   shipment?: Shipment;
+  latestLocation?: string;
   onClose: () => void;
   onSave: (s: Shipment) => void;
 }) {
@@ -355,6 +358,12 @@ function ShipmentModal({
                 value={shipment?.tracking || ''}
                 placeholder="HTX-XXXXXX"
               />
+              <Field
+                label="Current location"
+                name="currentLocation"
+                value={shipment?.currentLocation || latestLocation || ''}
+                placeholder="e.g. Frankfurt Cargo Terminal"
+              />
               <Field label="Carrier" name="carrier" value={shipment?.carrier || 'Haultrex Express'} required />
               <Field label="Cargo description" name="cargo" value={shipment?.cargo} required />
               <Field label="Package count" name="packages" type="number" value={shipment?.packages || '1'} required />
@@ -465,22 +474,38 @@ function ShipmentModal({
 
 function DetailPanel({
   shipment,
+  currentLocation,
   updateCount,
   onEdit,
   onPrint,
   onTracking,
   onTrackPublic,
   onPrepareEmail,
+  onSetLocation,
 }: {
   shipment: Shipment;
+  currentLocation: string;
   updateCount: number;
   onEdit: () => void;
   onPrint: () => void;
   onTracking: () => void;
   onTrackPublic: () => void;
   onPrepareEmail: () => void;
+  onSetLocation: (location: string) => void;
 }) {
   const balance = Math.max(0, Number(shipment.total) - Number(shipment.paid));
+  const [locationInput, setLocationInput] = useState(currentLocation);
+
+  useEffect(() => {
+    setLocationInput(currentLocation);
+  }, [shipment.id, currentLocation]);
+
+  function handleLocationSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const trimmed = locationInput.trim();
+    if (!trimmed) return;
+    onSetLocation(trimmed);
+  }
 
   return (
     <aside className="rounded-2xl bg-white border border-black/10 p-6 space-y-5">
@@ -489,8 +514,14 @@ function DetailPanel({
           <div className="font-[family-name:var(--font-mono)] text-lg font-bold text-[#191919]">
             {shipment.tracking}
           </div>
-          <div className="mt-1">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
             <StatusText status={shipment.status} />
+            {currentLocation && (
+              <span className="inline-flex items-center gap-1 text-xs text-[#616161]">
+                <MapPin className="w-3 h-3 text-[#EF3B24]" />
+                <span>{currentLocation}</span>
+              </span>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -523,6 +554,34 @@ function DetailPanel({
           {updateCount} recorded {updateCount === 1 ? 'update' : 'updates'} · synced directly to
           the public Track Shipment page.
         </p>
+
+        <form onSubmit={handleLocationSubmit} className="space-y-1.5">
+          <label
+            htmlFor="detail-current-location"
+            className="block text-[11px] font-semibold text-[#191919]"
+          >
+            Current location
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="detail-current-location"
+              type="text"
+              value={locationInput}
+              onChange={(e) => setLocationInput(e.target.value)}
+              placeholder="e.g. Frankfurt Cargo Terminal"
+              className="flex-1 min-w-0 min-h-[38px] px-3 rounded-lg bg-[#F9F9F9] border border-black/15 text-xs text-[#191919] focus:outline-none focus:border-[#EF3B24]"
+            />
+            <button
+              type="submit"
+              disabled={!locationInput.trim() || locationInput.trim() === currentLocation}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#191919] hover:bg-[#333333] disabled:opacity-45 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>Set location</span>
+            </button>
+          </div>
+        </form>
+
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -755,6 +814,22 @@ export function AdminPage({
     notify(`Deleted ${s.tracking}.`);
   }
 
+  const latestLocationMap = useMemo(() => {
+    const map = new Map<string, string>();
+    const sorted = [...trackingUpdates].sort((a, b) =>
+      String(b.timestamp || '').localeCompare(String(a.timestamp || ''))
+    );
+    for (const upd of sorted) {
+      if (!map.has(upd.shipmentId) && upd.location.trim()) {
+        map.set(upd.shipmentId, upd.location.trim());
+      }
+    }
+    return map;
+  }, [trackingUpdates]);
+
+  const getResolvedLocation = (s: Shipment): string =>
+    (s.currentLocation || latestLocationMap.get(s.id) || '').trim();
+
   function handleSaveTrackingUpdate(
     input: Pick<TrackingUpdate, 'status' | 'location' | 'description'>
   ) {
@@ -763,6 +838,13 @@ export function AdminPage({
     onRefreshStore();
     setSelectedId(trackingModalShipment.id);
     notify(`Saved tracking checkpoint for ${trackingModalShipment.tracking}. Live Tracker updated.`);
+  }
+
+  function handleSetCurrentLocation(shipment: Shipment, nextLocation: string) {
+    shipmentRepository.setCurrentLocation(shipment.id, nextLocation);
+    onRefreshStore();
+    setSelectedId(shipment.id);
+    notify(`Updated current location for ${shipment.tracking} to ${nextLocation}.`);
   }
 
   function prepareDraft(s?: Shipment) {
@@ -1069,6 +1151,7 @@ export function AdminPage({
               </div>
               <ShipmentTable
                 shipments={[...shipments].sort((a, b) => b.created.localeCompare(a.created)).slice(0, 5)}
+                latestLocationMap={latestLocationMap}
                 selectedId={selectedId}
                 onSelect={(s) => {
                   setSelectedId(s.id);
@@ -1203,6 +1286,7 @@ export function AdminPage({
 
                 <ShipmentTable
                   shipments={visible}
+                  latestLocationMap={latestLocationMap}
                   selectedId={selectedId}
                   onSelect={(s) => setSelectedId(s.id)}
                   onEdit={(s) => setEditing(s)}
@@ -1216,6 +1300,7 @@ export function AdminPage({
                 {selected ? (
                   <DetailPanel
                     shipment={selected}
+                    currentLocation={getResolvedLocation(selected)}
                     updateCount={
                       trackingUpdates.filter((u) => u.shipmentId === selected.id).length
                     }
@@ -1224,6 +1309,7 @@ export function AdminPage({
                     onTracking={() => setTrackingModalShipment(selected)}
                     onTrackPublic={() => onTrackShipment(selected.tracking)}
                     onPrepareEmail={() => prepareDraft(selected)}
+                    onSetLocation={(loc) => handleSetCurrentLocation(selected, loc)}
                   />
                 ) : (
                   <div className="rounded-2xl bg-white border border-black/10 p-12 text-center space-y-3">
@@ -1512,6 +1598,7 @@ export function AdminPage({
       {editing && (
         <ShipmentModal
           shipment={editing.id ? editing : undefined}
+          latestLocation={editing.id ? latestLocationMap.get(editing.id) : undefined}
           onClose={() => setEditing(undefined)}
           onSave={handleSaveShipment}
         />
@@ -1550,6 +1637,7 @@ export function AdminPage({
 
 function ShipmentTable({
   shipments,
+  latestLocationMap,
   selectedId,
   onSelect,
   onEdit,
@@ -1558,6 +1646,7 @@ function ShipmentTable({
   onTrackPublic,
 }: {
   shipments: Shipment[];
+  latestLocationMap?: Map<string, string>;
   selectedId?: string | null;
   onSelect: (s: Shipment) => void;
   onEdit?: (s: Shipment) => void;
@@ -1585,7 +1674,7 @@ function ShipmentTable({
             <th className="py-3 px-4 font-semibold">Tracking</th>
             <th className="py-3 px-4 font-semibold">Route</th>
             <th className="py-3 px-4 font-semibold">Mode</th>
-            <th className="py-3 px-4 font-semibold">Status</th>
+            <th className="py-3 px-4 font-semibold">Status &amp; Location</th>
             <th className="py-3 px-4 font-semibold text-right">Balance</th>
             <th className="py-3 px-4 font-semibold text-right">Actions</th>
           </tr>
@@ -1594,6 +1683,7 @@ function ShipmentTable({
           {shipments.map((s) => {
             const bal = Math.max(0, Number(s.total) - Number(s.paid));
             const isSelected = selectedId === s.id;
+            const resolvedLoc = (s.currentLocation || latestLocationMap?.get(s.id) || '').trim();
             return (
               <tr
                 key={s.id}
@@ -1621,6 +1711,11 @@ function ShipmentTable({
                 <td className="py-3.5 px-4 whitespace-nowrap text-[#616161]">{s.mode}</td>
                 <td className="py-3.5 px-4 whitespace-nowrap">
                   <StatusText status={s.status} />
+                  {resolvedLoc && (
+                    <div className="text-[11px] text-[#616161] truncate max-w-[160px] mt-0.5">
+                      {resolvedLoc}
+                    </div>
+                  )}
                 </td>
                 <td className="py-3.5 px-4 whitespace-nowrap text-right font-medium tabular-nums text-[#191919]">
                   {asMoney(bal)}

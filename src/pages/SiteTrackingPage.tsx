@@ -213,6 +213,9 @@ export function SiteTrackingPage() {
 
   const searchStatusState = !searchedCode ? 'idle' : matchedShipment ? 'ok' : 'error';
   const fromPlace = matchedShipment ? formatOriginLine(matchedShipment) : '';
+  const currentLocationDisplay = matchedShipment
+    ? (matchedShipment.currentLocation || matchedUpdates[0]?.location || '').trim()
+    : '';
 
   const progressVisuals = useMemo(
     () => (matchedShipment ? getProgressVisuals(matchedShipment.status) : null),
@@ -227,210 +230,250 @@ export function SiteTrackingPage() {
         id: 'initial-registration',
         shipmentId: matchedShipment.id,
         status: matchedShipment.status,
-        location: fromPlace,
+        location: currentLocationDisplay || fromPlace,
         description: matchedShipment.notes || 'Shipment registered in operations desk.',
         timestamp: matchedShipment.created,
       },
     ];
-  }, [matchedShipment, matchedUpdates, fromPlace]);
+  }, [matchedShipment, matchedUpdates, fromPlace, currentLocationDisplay]);
 
   return (
     <>
-      <div
-        data-animation={'default'}
-        className={'navigation-bar trk-page-nav w-nav'}
-        data-wf--navbar--variant={'default'}
-        data-easing2={'ease-in-quad'}
-        data-easing={'ease-out-quad'}
-        data-collapse={'small'}
-        role={'banner'}
-        data-duration={'500'}
-        data-doc-height={'1'}
-      >
-        <div className={'navbar-wrapper-margin'}>
-          <div className={'navbar-wrapper-padding'}>
-            <div className={'navbar-menus'}>
-              <div className={'logo-brand-wrapper'}>
-                <a href={'/'} aria-label={'Navbar Logo'} className={'navbar-logo-wrap w-inline-block'}>
-                  <img
-                    src={'/assets/webflow/media/1d4ccc47a9472f.png'}
-                    loading={'lazy'}
-                    alt={'Haultrex Global Logistics'}
-                    className={'logo-img'}
-                  />
-                </a>
-              </div>
-              <div className={'wrapper-navbar-link'}>
-                <div className={'wrapper-link-navbar'}>
-                  <div className={'dropdown-menu'}>
-                    <a href={'/about'} className={'link-wrap w-inline-block'}>
-                      <div className={'link-menu-wrap'}>
-                        <div className={'text-sm'}>About</div>
-                      </div>
-                    </a>
-                    <a href={'/service'} className={'link-wrap w-inline-block'}>
-                      <div className={'link-menu-wrap'}>
-                        <div className={'text-sm'}>Services</div>
-                      </div>
-                    </a>
-                    <a href={'/#pricing'} className={'link-wrap w-inline-block'}>
-                      <div className={'link-menu-wrap'}>
-                        <div className={'text-sm'}>Pricing</div>
-                      </div>
-                    </a>
-                    <a href={'/tracking'} aria-current={'page'} className={'link-wrap w-inline-block w--current'}>
-                      <div className={'link-menu-wrap'}>
-                        <div className={'text-sm'}>Track Shipment</div>
-                      </div>
-                    </a>
-                    <a href={'/blog'} className={'link-wrap w-inline-block'}>
-                      <div className={'link-menu-wrap'}>
-                        <div className={'text-sm'}>Blog</div>
-                      </div>
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <div className={'navbar-cta'}>
-                <div className={'cta-get-started'}>
+      <div className={'navbar-wrap'}>
+        <div
+          data-animation={'default'}
+          className={'navigation-bar w-nav'}
+          data-wf--navbar--variant={'secondary'}
+          data-easing2={'ease-in-quad'}
+          data-easing={'ease-out-quad'}
+          data-collapse={'small'}
+          role={'banner'}
+          data-duration={'500'}
+          data-doc-height={'1'}
+        >
+          <div className={'navbar-wrapper-margin w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+            <div className={'navbar-wrapper-padding w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+              <div className={'navbar-menus'}>
+                <div className={'logo-brand-wrapper w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
                   <a
-                    data-wf--cta-button--variant={'main'}
-                    data-wf-component-id={'d6df99b8-0664-a7c4-618d-8fc7a85f62b8'}
-                    data-wf-variant-state={'base'}
-                    href={'/contact'}
-                    className={'cta-primary w-inline-block'}
+                    href={'/'}
+                    aria-label={'Navbar Logo'}
+                    className={'navbar-logo-wrap w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}
                   >
-                    <div className={'text-button-wrap'}>
-                      <div className={'text-button'}>Contact Us</div>
-                    </div>
-                    <div className={'icon-button cta'}>
-                      <div className={'bg-btn-change'}></div>
-                      <div className={'icon-btn-wrap'}>
-                        <div className={'icon-text'}>arrow_outward</div>
-                      </div>
-                    </div>
+                    <img
+                      src={'/assets/webflow/media/1d4ccc47a9472f.png'}
+                      loading={'lazy'}
+                      alt={''}
+                      className={'logo-img'}
+                    />
                   </a>
                 </div>
-              </div>
-            </div>
-            <div className={'menu-button w-nav-button'}>
-              <div className={'hamburger-line'}>
-                <div className={'line-hamburger'}></div>
-                <div className={'line-hamburger'}></div>
-                <div className={'line-hamburger'}></div>
-              </div>
-            </div>
-            <nav role={'navigation'} className={'nav-menu-wrapper w-nav-menu'}>
-              <div className={'wrapper-dropdown'}>
-                <div className={'wrapper-close-menu'}>
-                  <div className={'logo-brand-wrapper'}>
-                    <a href={'/'} aria-label={'Navbar Logo'} className={'navbar-logo-wrap w-inline-block'}>
-                      <div className={'logo-brand'}>
-                        <img loading={'lazy'} src={'/assets/webflow/media/1d4ccc47a9472f.png'} alt={''} className={'image'} />
+                <div className={'wrapper-navbar-link'}>
+                  <div className={'wrapper-link-navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                    <div className={'dropdown-menu'}>
+                      <a href={'/about'} className={'link-wrap w-inline-block'}>
+                        <div className={'link-menu-wrap'}>
+                          <div className={'text-sm'}>About</div>
+                        </div>
+                      </a>
+                      <a href={'/service'} className={'link-wrap w-inline-block'}>
+                        <div className={'link-menu-wrap'}>
+                          <div className={'text-sm'}>Services</div>
+                        </div>
+                      </a>
+                      <a href={'/#pricing'} className={'link-wrap w-inline-block'}>
+                        <div className={'link-menu-wrap'}>
+                          <div className={'text-sm'}>Pricing</div>
+                        </div>
+                      </a>
+                      <a
+                        href={'/tracking'}
+                        aria-current={'page'}
+                        className={'link-wrap w-inline-block w--current'}
+                      >
+                        <div className={'link-menu-wrap'}>
+                          <div className={'text-sm'}>Track Shipment</div>
+                        </div>
+                      </a>
+                      <a href={'/blog'} className={'link-wrap w-inline-block'}>
+                        <div className={'link-menu-wrap'}>
+                          <div className={'text-sm'}>Blog</div>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <div className={'navbar-cta w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                  <div className={'cta-get-started w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                    <a
+                      data-wf--cta-button--variant={'main'}
+                      data-wf-component-id={'d6df99b8-0664-a7c4-618d-8fc7a85f62b8'}
+                      data-wf-variant-state={'base'}
+                      href={'/contact'}
+                      className={'cta-primary w-inline-block'}
+                    >
+                      <div className={'text-button-wrap'}>
+                        <div className={'text-button'}>Contact Us</div>
+                      </div>
+                      <div className={'icon-button cta'}>
+                        <div className={'bg-btn-change'}></div>
+                        <div className={'icon-btn-wrap'}>
+                          <div className={'icon-text'}>arrow_outward</div>
+                        </div>
                       </div>
                     </a>
                   </div>
-                  <div className={'div-close-btn'}>
-                    <div className={'menu-button close w-nav-button'}>
-                      <div className={'close-icon-wrapper'}>
-                        <div className={'close-line line-2'}></div>
-                        <div className={'close-line'}></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className={'wrapper-menu-navbar'}>
-                  <div className={'navbar-menu-block'}>
-                    <div className={'nav-in-menu'}>
-                      <div className={'menu-link-block'}>
-                        <div className={'menu-contact-in'}>
-                          <div className={'title-menu-in'}>
-                            <div className={'text-s'}>Pages</div>
-                          </div>
-                          <div className={'menu-contact-wrap'}>
-                            <a href={'/about'} className={'menu-link w-inline-block'}>
-                              <div className={'link-wrap navbar'}>
-                                <div className={'text-sm'}>About</div>
-                              </div>
-                            </a>
-                            <a href={'/service'} className={'menu-link w-inline-block'}>
-                              <div className={'link-wrap navbar'}>
-                                <div className={'text-sm'}>Services</div>
-                              </div>
-                            </a>
-                            <a href={'/#pricing'} className={'menu-link w-inline-block'}>
-                              <div className={'link-wrap navbar'}>
-                                <div className={'text-sm'}>Pricing</div>
-                              </div>
-                            </a>
-                            <a href={'/tracking'} aria-current={'page'} className={'menu-link w-inline-block w--current'}>
-                              <div className={'link-wrap navbar'}>
-                                <div className={'text-sm'}>Track Shipment</div>
-                              </div>
-                            </a>
-                            <a href={'/blog'} className={'menu-link w-inline-block'}>
-                              <div className={'link-wrap navbar'}>
-                                <div className={'text-sm'}>Blog</div>
-                              </div>
-                            </a>
-                            <a href={'/contact'} className={'menu-link w-inline-block'}>
-                              <div className={'link-wrap navbar'}>
-                                <div className={'text-sm'}>Contact</div>
-                              </div>
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                      <div className={'footer-nav-in'}>
-                        <div className={'menu-credit-link'} style={{ flexWrap: 'wrap', gap: '6px 12px' }}>
-                          <div className={'creator-template'}>
-                            <div className={'text-xs'}>
-                              License · USDOT <span className={'credit-link'}>3948215</span> · MC{' '}
-                              <span className={'credit-link'}>1498322</span>
-                            </div>
-                          </div>
-                          <div className={'creator-template'}>
-                            <div className={'text-xs'}>
-                              FMC <span className={'credit-link'}>029481NF</span> ·{' '}
-                              <span className={'credit-link'}>IATA</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
-            </nav>
+              <div className={'menu-button w-nav-button'}>
+                <div className={'hamburger-line w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                  <div className={'line-hamburger'}></div>
+                  <div className={'line-hamburger'}></div>
+                  <div className={'line-hamburger'}></div>
+                </div>
+              </div>
+              <nav role={'navigation'} className={'nav-menu-wrapper w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-nav-menu'}>
+                <div className={'wrapper-dropdown w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                  <div className={'wrapper-close-menu'}>
+                    <div className={'logo-brand-wrapper w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                      <a
+                        href={'/'}
+                        aria-label={'Navbar Logo'}
+                        className={'navbar-logo-wrap w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}
+                      >
+                        <div className={'logo-brand'}>
+                          <img loading={'lazy'} src={'/assets/webflow/media/1d4ccc47a9472f.png'} alt={''} className={'image'} />
+                        </div>
+                      </a>
+                    </div>
+                    <div className={'div-close-btn'}>
+                      <div className={'menu-button close w-nav-button'}>
+                        <div className={'close-icon-wrapper'}>
+                          <div className={'close-line line-2'}></div>
+                          <div className={'close-line'}></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className={'wrapper-menu-navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                    <div className={'navbar-menu-block w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                      <div className={'nav-in-menu'}>
+                        <div className={'menu-link-block w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                          <div className={'menu-contact-in w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                            <div className={'title-menu-in w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                              <div className={'text-s'}>Pages</div>
+                            </div>
+                            <div className={'menu-contact-wrap'}>
+                              <a href={'/about'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                                  <div className={'text-sm'}>About</div>
+                                </div>
+                              </a>
+                              <a href={'/service'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                                  <div className={'text-sm'}>Services</div>
+                                </div>
+                              </a>
+                              <a href={'/#pricing'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                                  <div className={'text-sm'}>Pricing</div>
+                                </div>
+                              </a>
+                              <a
+                                href={'/tracking'}
+                                aria-current={'page'}
+                                className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block w--current'}
+                              >
+                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                                  <div className={'text-sm'}>Track Shipment</div>
+                                </div>
+                              </a>
+                              <a href={'/blog'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                                  <div className={'text-sm'}>Blog</div>
+                                </div>
+                              </a>
+                              <a href={'/contact'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                                  <div className={'text-sm'}>Contact</div>
+                                </div>
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                        <div className={'footer-nav-in w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                          <div className={'menu-credit-link'} style={{ flexWrap: 'wrap', gap: '6px 12px' }}>
+                            <div className={'creator-template'}>
+                              <div className={'text-xs'}>
+                                License · USDOT <span className={'credit-link'}>3948215</span> · MC{' '}
+                                <span className={'credit-link'}>1498322</span>
+                              </div>
+                            </div>
+                            <div className={'creator-template'}>
+                              <div className={'text-xs'}>
+                                FMC <span className={'credit-link'}>029481NF</span> ·{' '}
+                                <span className={'credit-link'}>IATA</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </nav>
+            </div>
           </div>
         </div>
       </div>
 
-      <main className={'trk-main'}>
-        <div className={'trk-container'}>
-          <section className={'trk-hero'} aria-labelledby={'tracking-title'}>
-            <p className={'trk-eyebrow'}>Shipment visibility</p>
-            <h1 id={'tracking-title'}>Track &amp; trace your shipment</h1>
-            <p className={'trk-hero-sub'}>
-              Enter your Haultrex reference to review the latest status and recorded shipment updates.
-            </p>
-          </section>
-
-          <section className={'trk-workspace'} aria-label={'Shipment tracking'}>
-            {/* Left Column: Shipment Lookup + Parcel Information */}
-            <div className={'trk-col'}>
-              <section className={'trk-card'} aria-labelledby={'tracking-status-title'}>
-                <p className={'trk-eyebrow'}>Shipment lookup</p>
-                <h2 id={'tracking-status-title'} className={'trk-card-heading'}>
-                  Check a shipment
-                </h2>
-                <p className={'trk-card-desc'}>
-                  Enter the Haultrex reference provided for your shipment to view its latest recorded progress.
-                </p>
-
-                <div className={'trk-search-box'}>
+      {/* Original Haultrex Webflow Tracking Hero */}
+      <section className={'main-section contact-hero'} aria-labelledby={'tracking-title'}>
+        <div className={'w-layout-blockcontainer main-container hero-contact w-container'}>
+          <div className={'main-layout-hero-contact'}>
+            <div className={'bg-img hero-contact'}>
+              <img
+                src={'/assets/webflow/media/d9588b0df78b94.avif'}
+                loading={'lazy'}
+                sizes={'(max-width: 2400px) 100vw, 2400px'}
+                srcSet={
+                  '/assets/webflow/media/2565665c1f915c.avif 500w, /assets/webflow/media/e5dca76385d446.avif 800w, /assets/webflow/media/30b4bb61b7de20.avif 1080w, /assets/webflow/media/067f651f92f22f.avif 1600w, /assets/webflow/media/f4aa743ffa388b.avif 2000w, /assets/webflow/media/d9588b0df78b94.avif 2400w'
+                }
+                alt={
+                  'Commercial cargo aircraft on the tarmac at dawn surrounded by ground support equipment and freight containers'
+                }
+                className={'image'}
+              />
+              <div className={'shadow-gradient'}></div>
+            </div>
+            <div className={'main-content hero-contact'}>
+              <div className={'bottom-content hero-contact'}>
+                <div className={'main-title vertical hero-contact'}>
+                  <div className={'tag-title-preload'}>
+                    <div data-wf--tag-section--variant={'dark'} className={'tag-section'}>
+                      <div className={'tag-icon w-variant-c3baf1f5-4187-e755-eb65-704aaaae3760 start'}>
+                        <div className={'text-xs icons'}>line_start_diamond</div>
+                      </div>
+                      <div className={'tag-text w-variant-c3baf1f5-4187-e755-eb65-704aaaae3760'}>
+                        <div className={'text-xs'}>Shipment visibility</div>
+                      </div>
+                      <div className={'tag-icon w-variant-c3baf1f5-4187-e755-eb65-704aaaae3760 end'}>
+                        <div className={'text-xs icons'}>line_end_diamond</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className={'headline hero-contact'}>
+                    <h1 id={'tracking-title'} className={'text-xxl'}>
+                      Track &amp; trace your shipment
+                    </h1>
+                  </div>
+                  <div className={'subheadline hero-contact'}>
+                    <div className={'text-s'}>
+                      Enter your Haultrex reference to review live status, current location, route checkpoints, and waybill details.
+                    </div>
+                  </div>
                   <form
-                    className={'trk-search-form'}
+                    className={'trk-form'}
                     id={'trkForm'}
                     role={'search'}
                     autoComplete={'off'}
@@ -450,7 +493,7 @@ export function SiteTrackingPage() {
                         type={'search'}
                         value={inputCode}
                         onChange={(e) => setInputCode(e.target.value)}
-                        placeholder={'Enter your tracking number'}
+                        placeholder={'Enter tracking number (e.g. HTX-482910)'}
                         spellCheck={false}
                       />
                     </div>
@@ -458,7 +501,6 @@ export function SiteTrackingPage() {
                       Track shipment
                     </button>
                   </form>
-
                   <p
                     className={`trk-search-status${
                       searchStatusState === 'ok'
@@ -473,21 +515,39 @@ export function SiteTrackingPage() {
                   >
                     {searchStatusText}
                   </p>
+                  <div className={'trk-hero-actions'}>
+                    <a className={'trk-contact-pill'} href={'/contact'}>
+                      <span>Contact Haultrex</span>
+                      <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+                    </a>
+                  </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-                <div className={'trk-search-actions'}>
-                  <a className={'trk-outline-btn'} href={'/contact'}>
-                    Contact Haultrex <ArrowRight size={15} strokeWidth={2} aria-hidden={'true'} />
-                  </a>
-                </div>
-              </section>
-
+      {/* Reference Tracking Workspace Below Hero */}
+      <main className={'main-section trk-section'} aria-label={'Shipment tracking workspace'}>
+        <div className={'trk-container'}>
+          <section className={'trk-workspace'} aria-label={'Shipment details and live route'}>
+            {/* Left Column: Empty / Error / IMG_7787 Parcel Information */}
+            <div className={'trk-col'}>
               {!searchedCode && (
                 <div className={'trk-card trk-overview-empty'}>
                   <span className={'trk-empty-mark'} aria-hidden={'true'}>
                     <Package size={22} strokeWidth={2} />
                   </span>
-                  <p>Shipment status and progress will appear here after you search.</p>
+                  <h2 className={'trk-overview-empty-title'}>Where is my shipment?</h2>
+                  <p>
+                    Enter your Haultrex tracking reference in the search bar above to inspect parcel
+                    details, live location, and route checkpoints.
+                  </p>
+                  <a className={'trk-outline-btn'} href={'/contact'}>
+                    <span>Contact Haultrex Dispatch</span>
+                    <ArrowRight size={15} strokeWidth={2} aria-hidden={'true'} />
+                  </a>
                 </div>
               )}
 
@@ -498,10 +558,12 @@ export function SiteTrackingPage() {
                   </div>
                   <p className={'trk-error-copy'}>
                     Check the number and try again. Tracking numbers look like{' '}
-                    <strong>HTX-123456</strong>. If you still need assistance, our dispatch team can help.
+                    <strong>HTX-123456</strong>. If you still need assistance, our dispatch team can
+                    help.
                   </p>
                   <a href={'/contact'} className={'trk-error-link'}>
-                    Contact Haultrex Dispatch <ArrowUpRight size={15} strokeWidth={2} aria-hidden={'true'} />
+                    Contact Haultrex Dispatch{' '}
+                    <ArrowUpRight size={15} strokeWidth={2} aria-hidden={'true'} />
                   </a>
                 </div>
               )}
@@ -514,7 +576,7 @@ export function SiteTrackingPage() {
                         <Package size={20} strokeWidth={2} />
                       </span>
                       <div>
-                        <h3 className={'trk-parcel-title'}>Parcel information</h3>
+                        <h2 className={'trk-parcel-title'}>Parcel information</h2>
                         <p className={'trk-parcel-sub'}>Public details about this shipment.</p>
                       </div>
                     </div>
@@ -542,13 +604,21 @@ export function SiteTrackingPage() {
                         <dt>Status</dt>
                         <dd>{matchedShipment.status}</dd>
                       </div>
+                      {currentLocationDisplay && (
+                        <div className={'trk-parcel-item'}>
+                          <dt>Current location</dt>
+                          <dd>{currentLocationDisplay}</dd>
+                        </div>
+                      )}
                       <div className={'trk-parcel-item'}>
                         <dt>Service</dt>
                         <dd>{matchedShipment.mode || 'Standard'}</dd>
                       </div>
                       <div className={'trk-parcel-item'}>
                         <dt>Carrier</dt>
-                        <dd>{(matchedShipment.carrier || 'HAULTREX GLOBAL LOGISTICS').toUpperCase()}</dd>
+                        <dd>
+                          {(matchedShipment.carrier || 'HAULTREX GLOBAL LOGISTICS').toUpperCase()}
+                        </dd>
                       </div>
                       <div className={'trk-parcel-item'}>
                         <dt>Weight</dt>
@@ -629,7 +699,9 @@ export function SiteTrackingPage() {
                             <span className={'trk-map-pin'} />
                             <span className={'trk-map-pin end'} />
                           </div>
-                          <span className={'trk-map-placeholder-copy'}>Loading live route map...</span>
+                          <span className={'trk-map-placeholder-copy'}>
+                            Loading live route map...
+                          </span>
                         </div>
                       </div>
                     }
