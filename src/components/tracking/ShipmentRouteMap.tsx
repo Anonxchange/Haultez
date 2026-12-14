@@ -369,11 +369,29 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
     });
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
+    let settled = false;
     const timeout = window.setTimeout(() => {
-      setMapError('The map took too long to load.');
+      if (!settled) {
+        settled = true;
+        setMapError('The map took too long to load.');
+      }
     }, 20000);
 
+    map.on('error', (event) => {
+      if (settled) return;
+      const msg =
+        event && typeof event === 'object' && 'error' in event && event.error instanceof Error
+          ? event.error.message
+          : '';
+      if (msg) {
+        settled = true;
+        window.clearTimeout(timeout);
+        setMapError(`Unable to load interactive map (${msg}).`);
+      }
+    });
+
     map.once('load', () => {
+      settled = true;
       window.clearTimeout(timeout);
       setMapReady(true);
     });

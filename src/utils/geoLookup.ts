@@ -5,7 +5,9 @@ export interface GeoPoint {
 }
 
 export function getMapboxToken(): string {
-  return String(import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || '').trim();
+  return String(
+    import.meta.env.VITE_MAPBOX_ACCESS_TOKEN || import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || ''
+  ).trim();
 }
 
 const KNOWN_HUBS: Array<[RegExp, [number, number]]> = [

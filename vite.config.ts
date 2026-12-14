@@ -8,7 +8,13 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const supabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim();
   const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
-  const mapboxToken = (env.VITE_MAPBOX_ACCESS_TOKEN || env.MAPBOX_ACCESS_TOKEN || '').trim();
+  const mapboxToken = (
+    env.VITE_MAPBOX_ACCESS_TOKEN ||
+    env.VITE_MAPBOX_PUBLIC_TOKEN ||
+    env.MAPBOX_ACCESS_TOKEN ||
+    env.MAPBOX_PUBLIC_TOKEN ||
+    ''
+  ).trim();
 
   return {
     plugins: [
@@ -37,6 +43,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
       'import.meta.env.VITE_MAPBOX_ACCESS_TOKEN': JSON.stringify(mapboxToken),
+      'import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN': JSON.stringify(mapboxToken),
     },
     resolve: {
       alias: {

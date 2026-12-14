@@ -25,6 +25,7 @@ import {
 } from '../data/shipmentRepository';
 import { useWebflowPage } from '../hooks/useWebflowPage';
 import { printInvoice, shipmentToInvoiceRecord, toInvoiceEvents } from '../utils/invoice';
+import '../styles/tracking-workspace.css';
 
 const ShipmentRouteMap = lazy(() =>
   import('../components/tracking/ShipmentRouteMap').then((m) => ({
