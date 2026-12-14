@@ -451,7 +451,7 @@ export function SiteTrackingPage() {
                         className={'navbar-logo-wrap w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}
                       >
                         <div className={'logo-brand'}>
-                          <img loading={'lazy'} src={'/assets/webflow/media/1d4ccc47a9472f.png'} alt={''} className={'image'} />
+                          <img loading={'lazy'} src={'/assets/webflow/media/72818e6dc5c112.png'} alt={'Haultrex'} className={'image'} />
                         </div>
                       </a>
                     </div>
@@ -473,9 +473,9 @@ export function SiteTrackingPage() {
                               <div className={'text-s'}>Pages</div>
                             </div>
                             <div className={'menu-contact-wrap'}>
-                              <a href={'/about'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                              <a href={'/'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
                                 <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
-                                  <div className={'text-sm'}>About</div>
+                                  <div className={'text-sm'}>Home</div>
                                 </div>
                               </a>
                               <a href={'/service'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
@@ -483,9 +483,14 @@ export function SiteTrackingPage() {
                                   <div className={'text-sm'}>Services</div>
                                 </div>
                               </a>
-                              <a href={'/#pricing'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                              <a href={'/about'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
                                 <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
-                                  <div className={'text-sm'}>Pricing</div>
+                                  <div className={'text-sm'}>About Us</div>
+                                </div>
+                              </a>
+                              <a href={'/contact'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
+                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
+                                  <div className={'text-sm'}>Contact Us</div>
                                 </div>
                               </a>
                               <a
@@ -502,12 +507,10 @@ export function SiteTrackingPage() {
                                   <div className={'text-sm'}>Blog</div>
                                 </div>
                               </a>
-                              <a href={'/contact'} className={'menu-link w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9 w-inline-block'}>
-                                <div className={'link-wrap navbar w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>
-                                  <div className={'text-sm'}>Contact</div>
-                                </div>
-                              </a>
                             </div>
+                            <a href={'/contact'} className={'htx-mobile-quote-btn'}>
+                              Get Quote
+                            </a>
                           </div>
                         </div>
                         <div className={'footer-nav-in w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9'}>

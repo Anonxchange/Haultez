@@ -1,0 +1,166 @@
+/* Mobile dropdown menu styling for all public Haultrex pages */
+.htx-mobile-quote-btn {
+  display: none;
+}
+
+@media screen and (max-width: 767px) {
+  .navigation-bar .nav-menu-wrapper,
+  .navigation-bar .nav-menu-wrapper:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9) {
+    background-color: rgba(15, 20, 26, 0.32) !important;
+    height: 100vh !important;
+    width: 100% !important;
+    inset: 0% !important;
+  }
+
+  .navigation-bar .wrapper-dropdown,
+  .navigation-bar .wrapper-dropdown:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9) {
+    position: relative !important;
+    inset: auto !important;
+    background-color: transparent !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    justify-content: flex-start !important;
+  }
+
+  .navigation-bar .wrapper-close-menu {
+    background-color: rgba(18, 22, 28, 0.92) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    width: 100% !important;
+    padding: 14px 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  .navigation-bar .wrapper-close-menu .logo-brand {
+    height: 28px !important;
+    width: auto !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  .navigation-bar .wrapper-close-menu .logo-brand img {
+    height: 28px !important;
+    width: auto !important;
+    max-width: none !important;
+    object-fit: contain !important;
+  }
+
+  .navigation-bar .wrapper-close-menu .close-icon-wrapper {
+    position: relative !important;
+    width: 28px !important;
+    height: 28px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .navigation-bar .wrapper-close-menu .close-line,
+  .navigation-bar .wrapper-close-menu .close-line.line-2 {
+    background-color: #ffffff !important;
+    width: 20px !important;
+    height: 2px !important;
+  }
+
+  .navigation-bar .wrapper-menu-navbar,
+  .navigation-bar .wrapper-menu-navbar:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9) {
+    background-color: #ffffff !important;
+    border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 16px 22px 24px !important;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.22) !important;
+  }
+
+  .navigation-bar .navbar-menu-block,
+  .navigation-bar .navbar-menu-block:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9),
+  .navigation-bar .nav-in-menu {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    height: auto !important;
+    gap: 0 !important;
+  }
+
+  .navigation-bar .menu-link-block,
+  .navigation-bar .menu-link-block:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9) {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 0 !important;
+  }
+
+  .navigation-bar .menu-contact-in,
+  .navigation-bar .menu-contact-in:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9) {
+    width: 100% !important;
+    gap: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .navigation-bar .title-menu-in,
+  .navigation-bar .footer-nav-in {
+    display: none !important;
+  }
+
+  .navigation-bar .menu-contact-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    gap: 2px !important;
+    padding: 0 !important;
+  }
+
+  .navigation-bar .menu-contact-wrap .menu-link,
+  .navigation-bar .menu-contact-wrap .menu-link:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9) {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    padding: 11px 2px !important;
+    text-align: left !important;
+    text-decoration: none !important;
+    color: #191919 !important;
+  }
+
+  .navigation-bar .menu-contact-wrap .link-wrap.navbar,
+  .navigation-bar .menu-contact-wrap .link-wrap.navbar:where(.w-variant-552e180e-3ba9-9b6e-a363-88192d8721a9),
+  .navigation-bar .menu-contact-wrap .link-wrap.navbar .text-sm {
+    color: #191919 !important;
+    font-family: Sarabun, 'Plus Jakarta Sans', Arial, sans-serif !important;
+    font-size: 17px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+  }
+
+  .navigation-bar .menu-contact-wrap .menu-link.w--current .link-wrap.navbar .text-sm {
+    color: #ef3b24 !important;
+    font-weight: 600 !important;
+  }
+
+  .htx-mobile-quote-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 48px !important;
+    margin-top: 14px !important;
+    border-radius: 10px !important;
+    background-color: #ef3b24 !important;
+    color: #ffffff !important;
+    font-family: Sarabun, 'Plus Jakarta Sans', Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    transition: background-color 160ms ease !important;
+  }
+
+  .htx-mobile-quote-btn:hover {
+    background-color: #c92f18 !important;
+  }
+}

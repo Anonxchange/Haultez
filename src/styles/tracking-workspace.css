@@ -447,7 +447,7 @@
 
 .htx-tracking-map {
   position: relative;
-  min-height: 280px;
+  min-height: 400px;
   overflow: hidden;
   border-top: 1px solid #e8ebee;
   background-color: #e9edf0;
@@ -467,8 +467,8 @@
 
 .htx-live-map-canvas {
   width: 100%;
-  min-height: 280px;
-  height: clamp(280px, 52vw, 460px);
+  min-height: 400px;
+  height: clamp(400px, 60vw, 600px);
 }
 
 .htx-live-map-canvas .mapboxgl-ctrl-top-right {
@@ -485,7 +485,7 @@
 .htx-live-map-note {
   position: absolute;
   inset: 0 0 auto 0;
-  height: clamp(280px, 52vw, 460px);
+  height: clamp(400px, 60vw, 600px);
   margin: 0;
   display: grid;
   place-items: center;
@@ -507,7 +507,7 @@
 
 .htx-map-placeholder {
   position: relative;
-  height: clamp(280px, 52vw, 460px);
+  height: clamp(400px, 60vw, 600px);
   display: grid;
   place-items: center;
   background:

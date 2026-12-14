@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import './styles/public-mobile-nav.css';
 
 const SiteHomePage = lazy(() =>
   import('./pages/SiteHomePage').then((m) => ({ default: m.SiteHomePage }))

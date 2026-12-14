@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
-  { label: 'About', href: '/about' },
+  { label: 'Home', href: '/' },
   { label: 'Services', href: '/service' },
-  { label: 'Pricing', href: '/#pricing' },
+  { label: 'About Us', href: '/about' },
+  { label: 'Contact Us', href: '/contact' },
   { label: 'Track Shipment', href: '/tracking' },
   { label: 'Blog', href: '/blog' },
 ];
@@ -45,10 +46,9 @@ export function Navbar() {
         <div className="flex items-center gap-3 shrink-0">
           <a
             href="/contact"
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#EF3B24] hover:bg-[#C92F18] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-[#EF3B24] hover:bg-[#C92F18] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
           >
-            <span>Contact Us</span>
-            <ArrowUpRight className="w-4 h-4 shrink-0" />
+            Get Quote
           </a>
 
           <button
@@ -64,23 +64,22 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-black/10 bg-[#F9F9F9] px-5 py-5 space-y-2">
+        <div className="md:hidden border-t border-black/10 bg-white px-5 py-5 space-y-1.5 shadow-xl">
           {NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-medium text-[#191919] hover:bg-black/5"
+              className="block w-full text-left px-2 py-2.5 text-base font-medium text-[#191919] hover:text-[#EF3B24] transition-colors"
             >
               {item.label}
             </a>
           ))}
-          <div className="pt-2">
+          <div className="pt-3">
             <a
               href="/contact"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-base font-semibold text-white bg-[#EF3B24] hover:bg-[#C92F18] rounded-lg"
+              className="w-full inline-flex items-center justify-center px-4 py-3 text-base font-semibold text-white bg-[#EF3B24] hover:bg-[#C92F18] rounded-lg transition-colors"
             >
-              <span>Contact Us</span>
-              <ArrowUpRight className="w-4 h-4" />
+              Get Quote
             </a>
           </div>
         </div>

@@ -7,7 +7,6 @@ import {
   Copy,
   Eye,
   FileText,
-  LogOut,
   Mail,
   MapPin,
   PackagePlus,
@@ -39,11 +38,13 @@ import { extractEdgeFunctionError, getSupabaseClient } from '../lib/supabaseClie
 import { PrintInvoiceModal } from '../components/admin/PrintInvoiceModal';
 import { StatusText, TrackingUpdatesModal } from '../components/admin/TrackingUpdatesModal';
 
-type AdminTab = 'overview' | 'shipments' | 'emails';
+export type AdminTab = 'overview' | 'shipments' | 'emails';
 
 interface AdminPageProps {
   authToken: string;
   adminEmail?: string;
+  activeTab?: AdminTab;
+  onTabChange?: (tab: AdminTab) => void;
   shipments: Shipment[];
   trackingUpdates: TrackingUpdate[];
   drafts: EmailDraft[];
@@ -220,6 +221,9 @@ function ShipmentModal({
   onSave: (s: Shipment) => void;
 }) {
   const [error, setError] = useState('');
+  const [currentLocation, setCurrentLocation] = useState(
+    shipment?.currentLocation || latestLocation || ''
+  );
   const [baseCharge, setBaseCharge] = useState(() =>
     shipment
       ? Math.max(0, Number(shipment.total) - Number(shipment.customFee || 0)).toFixed(2)
@@ -257,6 +261,7 @@ function ShipmentModal({
     const record: Shipment = {
       ...emptyShipment,
       ...clean,
+      currentLocation: currentLocation.trim(),
       id: shipment?.id || shipmentRepository.makeId(),
       tracking: shipment?.tracking || clean.tracking || '',
       created: shipment?.created || now,
@@ -358,12 +363,6 @@ function ShipmentModal({
                 value={shipment?.tracking || ''}
                 placeholder="HTX-XXXXXX"
               />
-              <Field
-                label="Current location"
-                name="currentLocation"
-                value={shipment?.currentLocation || latestLocation || ''}
-                placeholder="e.g. Frankfurt Cargo Terminal"
-              />
               <Field label="Carrier" name="carrier" value={shipment?.carrier || 'Haultrex Express'} required />
               <Field label="Cargo description" name="cargo" value={shipment?.cargo} required />
               <Field label="Package count" name="packages" type="number" value={shipment?.packages || '1'} required />
@@ -371,6 +370,34 @@ function ShipmentModal({
               <Field label="Dimensions" name="dimensions" value={shipment?.dimensions} placeholder="e.g. 60 × 40 × 35 cm" />
               <Field label="Pickup date" name="pickup" type="date" value={shipment?.pickup} />
               <Field label="Estimated delivery" name="estimated" type="date" value={shipment?.estimated} />
+            </div>
+          </section>
+
+          <section className="rounded-xl bg-white border border-[#EF3B24]/30 p-5 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#191919] flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#EF3B24]" />
+                  <span>Current location &amp; live route position</span>
+                </h3>
+                <p className="text-xs text-[#616161] mt-0.5">
+                  Shown on the public Track Shipment overview and pins the active map marker. You can update this anytime.
+                </p>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="field-currentLocation" className="block text-xs font-semibold text-[#191919]">
+                Current location
+              </label>
+              <input
+                id="field-currentLocation"
+                name="currentLocation"
+                type="text"
+                value={currentLocation}
+                onChange={(e) => setCurrentLocation(e.target.value)}
+                placeholder="e.g. Frankfurt Cargo Terminal, Germany"
+                className="w-full min-h-[42px] px-3 rounded-lg bg-[#F9F9F9] border border-black/15 text-sm text-[#191919] focus:outline-none focus:border-[#EF3B24]"
+              />
             </div>
           </section>
 
@@ -683,15 +710,22 @@ function DetailPanel({
 
 export function AdminPage({
   authToken,
-  adminEmail,
+  adminEmail: _adminEmail,
+  activeTab,
+  onTabChange,
   shipments,
   trackingUpdates,
   drafts,
   onRefreshStore,
   onTrackShipment,
-  onSignOut,
+  onSignOut: _onSignOut,
 }: AdminPageProps) {
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [internalTab, setInternalTab] = useState<AdminTab>('overview');
+  const tab = activeTab ?? internalTab;
+  const setTab = (next: AdminTab) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
   const [selectedId, setSelectedId] = useState<string | null>(shipments[0]?.id ?? null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All statuses');
@@ -964,8 +998,15 @@ export function AdminPage({
     <div className="bg-[#F9F9F9] min-h-[calc(100vh-72px)]">
       {/* Sub-navigation bar */}
       <div className="bg-white border-b border-black/10">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
-          <nav className="flex items-center gap-6 text-sm" aria-label="Operations navigation">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-12 sm:h-14 flex items-center justify-between gap-4">
+          <div className="sm:hidden text-xs font-semibold uppercase tracking-wider text-[#616161]">
+            {tab === 'overview'
+              ? 'Overview'
+              : tab === 'shipments'
+                ? `Shipments (${shipments.length})`
+                : `Customer Email (${drafts.length})`}
+          </div>
+          <nav className="hidden sm:flex items-center gap-6 text-sm" aria-label="Operations navigation">
             <button
               type="button"
               onClick={() => setTab('overview')}
@@ -1005,7 +1046,7 @@ export function AdminPage({
 
           <div className="flex items-center gap-3 text-xs text-[#616161]">
             <span
-              className={`hidden sm:inline font-medium ${
+              className={`font-medium ${
                 supabaseStatus.state === 'connected'
                   ? 'text-emerald-700'
                   : supabaseStatus.state === 'error'
@@ -1034,24 +1075,8 @@ export function AdminPage({
               title="Sync shipments with database"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sync</span>
+              <span>Sync</span>
             </button>
-            {adminEmail && (
-              <span className="hidden md:inline text-[#616161] truncate max-w-[180px]" title={adminEmail}>
-                {adminEmail}
-              </span>
-            )}
-            {onSignOut && (
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-black/12 hover:border-[#EF3B24] hover:text-[#EF3B24] text-[#191919] font-medium cursor-pointer"
-                title="Sign out of Operations Admin"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sign out</span>
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -1157,6 +1182,7 @@ export function AdminPage({
                   setSelectedId(s.id);
                   setTab('shipments');
                 }}
+                onEdit={(s) => setEditing(s)}
                 onTrackPublic={(s) => onTrackShipment(s.tracking)}
               />
             </div>
@@ -1597,6 +1623,7 @@ export function AdminPage({
 
       {editing && (
         <ShipmentModal
+          key={editing.id || 'new'}
           shipment={editing.id ? editing : undefined}
           latestLocation={editing.id ? latestLocationMap.get(editing.id) : undefined}
           onClose={() => setEditing(undefined)}
