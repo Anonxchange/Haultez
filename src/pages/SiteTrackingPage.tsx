@@ -2,23 +2,24 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEve
 import {
   AlertCircle,
   ArrowRight,
-  ArrowUpRight,
   Check,
   CheckCircle2,
+  Clock,
   MapPin,
   Package,
+  Plane,
   Printer,
   Search,
-  ShieldCheck,
+  Ship,
   Truck,
 } from 'lucide-react';
 import {
+  formatDestinationLine,
   formatOriginLine,
   normalizeTrackingCode,
   shipmentRepository,
   STORE_SYNC_EVENT,
   type Shipment,
-  type ShipmentStatus,
   type ShipmentStoreState,
   type TrackingUpdate,
 } from '../data/shipmentRepository';
@@ -31,89 +32,139 @@ const ShipmentRouteMap = lazy(() =>
   }))
 );
 
-type ProgressStepKey = 'picked_up' | 'in_transit' | 'customs' | 'out_for_delivery' | 'delivered';
-type ProgressStepVisual = 'done' | 'active' | 'warn' | 'danger' | 'pending';
+type StageIconType =
+  | 'clock'
+  | 'package'
+  | 'transit'
+  | 'stopover'
+  | 'alert'
+  | 'pin'
+  | 'delivered';
 
-const PROGRESS_STEPS: ReadonlyArray<{ key: ProgressStepKey; label: string }> = [
-  { key: 'picked_up', label: 'Picked up' },
-  { key: 'in_transit', label: 'In transit' },
-  { key: 'customs', label: 'Customs' },
-  { key: 'out_for_delivery', label: 'Out for delivery' },
-  { key: 'delivered', label: 'Delivered' },
+interface ProgressStage {
+  key: string;
+  label: string;
+  title: string;
+  blurb: string;
+  statuses: string[];
+  icon: StageIconType;
+}
+
+const BASE_STAGES: ProgressStage[] = [
+  {
+    key: 'ordered',
+    label: 'Order received',
+    title: 'Order created',
+    blurb: 'The shipment has been booked and is being prepared.',
+    statuses: ['booked', 'pending'],
+    icon: 'clock',
+  },
+  {
+    key: 'picked_up',
+    label: 'Picked up',
+    title: 'Package picked up',
+    blurb: 'The package has been collected from the sender.',
+    statuses: ['picked up'],
+    icon: 'package',
+  },
+  {
+    key: 'in_transit',
+    label: 'In transit',
+    title: 'In transit',
+    blurb: 'The package is on its way to the destination.',
+    statuses: ['in transit', 'delayed', 'exception'],
+    icon: 'transit',
+  },
+  {
+    key: 'stopover',
+    label: 'Stopover',
+    title: 'Stopover',
+    blurb: 'The package is at an intermediate stopover location.',
+    statuses: ['stopover'],
+    icon: 'stopover',
+  },
+  {
+    key: 'customs',
+    label: 'Customs',
+    title: 'Customs processing',
+    blurb: 'The package is being processed by customs officials.',
+    statuses: ['held by customs'],
+    icon: 'alert',
+  },
+  {
+    key: 'out_for_delivery',
+    label: 'Out for delivery',
+    title: 'Out for delivery',
+    blurb: 'The package is out for delivery to the final destination.',
+    statuses: ['out for delivery', 'failed delivery'],
+    icon: 'pin',
+  },
+  {
+    key: 'delivered',
+    label: 'Delivered',
+    title: 'Delivered',
+    blurb: 'The package has been delivered.',
+    statuses: ['delivered'],
+    icon: 'delivered',
+  },
 ];
 
-function getProgressVisuals(status: ShipmentStatus): ProgressStepVisual[] {
-  switch (status) {
-    case 'Booked':
-      return ['active', 'pending', 'pending', 'pending', 'pending'];
-    case 'Picked up':
-      return ['done', 'pending', 'pending', 'pending', 'pending'];
-    case 'In transit':
-    case 'Stopover':
-      return ['done', 'done', 'pending', 'pending', 'pending'];
-    case 'Held by Customs':
-    case 'Delayed':
-      return ['done', 'done', 'warn', 'pending', 'pending'];
-    case 'Exception':
-    case 'Failed delivery':
-      return ['done', 'done', 'done', 'danger', 'pending'];
-    case 'Out for delivery':
-      return ['done', 'done', 'done', 'active', 'pending'];
-    case 'Delivered':
-      return ['done', 'done', 'done', 'done', 'done'];
-    default:
-      return ['active', 'pending', 'pending', 'pending', 'pending'];
-  }
+function normalizedStatus(value: string): string {
+  return value.trim().toLowerCase().replace(/[_-]+/g, ' ');
 }
 
-function renderProgressIcon(key: ProgressStepKey, visual: ProgressStepVisual) {
-  if (visual === 'done') {
-    return <Check size={17} strokeWidth={2.6} aria-hidden="true" />;
+function isDeliveredStatus(status: string): boolean {
+  return normalizedStatus(status) === 'delivered';
+}
+
+function renderStageIcon(stageIcon: StageIconType, mode: string, size = 18) {
+  if (stageIcon === 'transit') {
+    const m = mode.toLowerCase();
+    if (m.includes('air')) return <Plane size={size} strokeWidth={2} aria-hidden="true" />;
+    if (/(sea|ocean|ship|vessel|boat)/.test(m)) {
+      return <Ship size={size} strokeWidth={2} aria-hidden="true" />;
+    }
+    return <Truck size={size} strokeWidth={2} aria-hidden="true" />;
   }
-  if (visual === 'warn' || visual === 'danger') {
-    return <AlertCircle size={17} strokeWidth={2.2} aria-hidden="true" />;
-  }
-  switch (key) {
-    case 'picked_up':
-      return <Package size={16} strokeWidth={2} aria-hidden="true" />;
-    case 'in_transit':
-      return <Truck size={16} strokeWidth={2} aria-hidden="true" />;
-    case 'customs':
-      return <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />;
-    case 'out_for_delivery':
-      return <MapPin size={16} strokeWidth={2} aria-hidden="true" />;
+  switch (stageIcon) {
+    case 'clock':
+      return <Clock size={size} strokeWidth={2} aria-hidden="true" />;
+    case 'package':
+      return <Package size={size} strokeWidth={2} aria-hidden="true" />;
+    case 'stopover':
+      return <Package size={size} strokeWidth={2} aria-hidden="true" />;
+    case 'alert':
+      return <AlertCircle size={size} strokeWidth={2} aria-hidden="true" />;
+    case 'pin':
+      return <MapPin size={size} strokeWidth={2} aria-hidden="true" />;
     case 'delivered':
-      return <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />;
+      return <CheckCircle2 size={size} strokeWidth={2} aria-hidden="true" />;
   }
 }
 
-function formatParcelDate(value: string): string {
-  if (!value) return '';
-  const d = new Date(`${String(value).slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+function dateLabel(value: string | null | undefined): string {
+  if (!value) return 'Not available';
+  const date = new Date(`${String(value).slice(0, 10)}T12:00:00`);
+  return Number.isNaN(date.getTime())
+    ? 'Not available'
+    : new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(date);
 }
 
-function formatWeight(value: string): string {
-  const clean = String(value || '').trim();
-  if (!clean) return 'TBD';
-  return /[a-z]/i.test(clean) ? clean : `${clean} kg`;
+function dateTimeLabel(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Time not available'
+    : new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-function formatStamp(value: string): string {
-  if (!value) return 'Recently updated';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+function hasDate(value: string | null | undefined): boolean {
+  return dateLabel(value) !== 'Not available';
+}
+
+function weightText(value: unknown): string {
+  const text = String(value ?? '').trim();
+  if (!text) return '';
+  return /[a-z]/i.test(text) ? text : `${text} kg`;
 }
 
 export function SiteTrackingPage() {
@@ -172,7 +223,7 @@ export function SiteTrackingPage() {
     if (!matchedShipment) return [];
     return store.trackingUpdates
       .filter((u) => u.shipmentId === matchedShipment.id)
-      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+      .sort((a, b) => Date.parse(b.timestamp || '') - Date.parse(a.timestamp || ''));
   }, [matchedShipment, store.trackingUpdates]);
 
   const applySearch = useCallback(
@@ -208,34 +259,91 @@ export function SiteTrackingPage() {
   const searchStatusText = !searchedCode
     ? 'Your reference is checked securely against available shipment records.'
     : matchedShipment
-      ? `Showing live status and route updates for ${matchedShipment.tracking}.`
-      : `No shipment matched reference "${searchedCode}". Check the code or contact dispatch.`;
+      ? `Shipment found · ${matchedShipment.status}`
+      : `No shipment was found for reference "${searchedCode}".`;
 
   const searchStatusState = !searchedCode ? 'idle' : matchedShipment ? 'ok' : 'error';
   const fromPlace = matchedShipment ? formatOriginLine(matchedShipment) : '';
-  const currentLocationDisplay = matchedShipment
-    ? (matchedShipment.currentLocation || matchedUpdates[0]?.location || '').trim()
-    : '';
+  const toPlace = matchedShipment ? formatDestinationLine(matchedShipment) : '';
 
-  const progressVisuals = useMemo(
-    () => (matchedShipment ? getProgressVisuals(matchedShipment.status) : null),
-    [matchedShipment]
+  const stopoverUpdate = useMemo(() => {
+    return matchedUpdates.find((u) => normalizedStatus(u.status) === 'stopover') || null;
+  }, [matchedUpdates]);
+
+  const stopoverPlace = useMemo(() => {
+    if (!matchedShipment) return '';
+    if (stopoverUpdate?.location?.trim()) return stopoverUpdate.location.trim();
+    if (normalizedStatus(matchedShipment.status) === 'stopover') {
+      return (matchedShipment.currentLocation || '').trim();
+    }
+    return '';
+  }, [matchedShipment, stopoverUpdate]);
+
+  const progressSteps = useMemo(() => {
+    if (!matchedShipment) return BASE_STAGES.filter((s) => s.key !== 'stopover');
+    const hasStopover =
+      Boolean(stopoverPlace) || normalizedStatus(matchedShipment.status) === 'stopover';
+    return BASE_STAGES.filter((step) => hasStopover || step.key !== 'stopover');
+  }, [matchedShipment, stopoverPlace]);
+
+  const customsIdx = useMemo(
+    () => progressSteps.findIndex((step) => step.statuses.includes('held by customs')),
+    [progressSteps]
   );
 
-  const timelineItems = useMemo(() => {
-    if (!matchedShipment) return [];
-    if (matchedUpdates.length > 0) return matchedUpdates;
-    return [
-      {
-        id: 'initial-registration',
-        shipmentId: matchedShipment.id,
-        status: matchedShipment.status,
-        location: currentLocationDisplay || fromPlace,
-        description: matchedShipment.notes || 'Shipment registered in operations desk.',
-        timestamp: matchedShipment.created,
-      },
-    ];
-  }, [matchedShipment, matchedUpdates, fromPlace, currentLocationDisplay]);
+  const progressIndex = useMemo(() => {
+    if (!matchedShipment) return 0;
+    const norm = normalizedStatus(matchedShipment.status);
+    const idx = progressSteps.findIndex((step) => step.statuses.includes(norm));
+    return idx < 0 ? 0 : idx;
+  }, [matchedShipment, progressSteps]);
+
+  const stopoverVisited = useMemo(() => {
+    if (!matchedShipment) return false;
+    if (isDeliveredStatus(matchedShipment.status)) return true;
+    if (customsIdx >= 0 && progressIndex >= customsIdx) return true;
+    return matchedUpdates.some((ev) => normalizedStatus(ev.status) === 'stopover');
+  }, [matchedShipment, customsIdx, progressIndex, matchedUpdates]);
+
+  const getStageState = useCallback(
+    (index: number): 'complete' | 'current' | 'upcoming' => {
+      if (!matchedShipment) return 'upcoming';
+      if (isDeliveredStatus(matchedShipment.status)) return 'complete';
+      if (
+        progressSteps[index]?.key === 'stopover' &&
+        index !== progressIndex &&
+        stopoverVisited
+      ) {
+        return 'complete';
+      }
+      return index < progressIndex ? 'complete' : index === progressIndex ? 'current' : 'upcoming';
+    },
+    [matchedShipment, progressSteps, progressIndex, stopoverVisited]
+  );
+
+  const latestLocationDisplay = useMemo(() => {
+    if (!matchedShipment) return '';
+    const explicit = (matchedShipment.currentLocation || '').trim();
+    if (explicit) return explicit;
+    if (matchedUpdates[0]?.location?.trim()) return matchedUpdates[0].location.trim();
+    const status = normalizedStatus(matchedShipment.status);
+    if (isDeliveredStatus(matchedShipment.status)) return toPlace;
+    if (status === 'stopover' && stopoverPlace) return stopoverPlace;
+    if (['booked', 'pending', 'picked up'].includes(status)) return fromPlace;
+    return '';
+  }, [matchedShipment, matchedUpdates, fromPlace, toPlace, stopoverPlace]);
+
+  const { updatesByStage, otherUpdates } = useMemo(() => {
+    const buckets: TrackingUpdate[][] = progressSteps.map(() => []);
+    const extras: TrackingUpdate[] = [];
+    for (const ev of matchedUpdates) {
+      const evStatus = normalizedStatus(ev.status);
+      const idx = progressSteps.findIndex((step) => step.statuses.includes(evStatus));
+      if (idx < 0) extras.push(ev);
+      else buckets[idx].push(ev);
+    }
+    return { updatesByStage: buckets, otherUpdates: extras };
+  }, [matchedUpdates, progressSteps]);
 
   return (
     <>
@@ -528,179 +636,184 @@ export function SiteTrackingPage() {
         </div>
       </section>
 
-      {/* Reference Tracking Workspace Below Hero */}
-      <main className={'main-section trk-section'} aria-label={'Shipment tracking workspace'}>
-        <div className={'trk-container'}>
-          <section className={'trk-workspace'} aria-label={'Shipment details and live route'}>
-            {/* Left Column: Empty / Error / IMG_7787 Parcel Information */}
-            <div className={'trk-col'}>
-              {!searchedCode && (
-                <div className={'trk-card trk-overview-empty'}>
-                  <span className={'trk-empty-mark'} aria-hidden={'true'}>
-                    <Package size={22} strokeWidth={2} />
-                  </span>
-                  <h2 className={'trk-overview-empty-title'}>Where is my shipment?</h2>
-                  <p>
-                    Enter your Haultrex tracking reference in the search bar above to inspect parcel
-                    details, live location, and route checkpoints.
-                  </p>
-                  <a className={'trk-outline-btn'} href={'/contact'}>
-                    <span>Contact Haultrex Dispatch</span>
-                    <ArrowRight size={15} strokeWidth={2} aria-hidden={'true'} />
-                  </a>
-                </div>
-              )}
-
-              {searchedCode && !matchedShipment && (
-                <div className={'trk-error-card'} aria-live={'polite'}>
-                  <div className={'trk-error-title'}>
-                    We couldn&#x27;t find that tracking number
+      {/* Live Tracking Workspace Below Hero */}
+      <main
+        className={'main-section htx-tracking-main-section'}
+        aria-label={'Shipment tracking workspace'}
+      >
+        <div className={'htx-page-main'}>
+          <section className={'htx-tracking-workspace'} aria-label={'Shipment tracking'}>
+            {/* Column 1: Shipment Overview + Shipment Progress + Dispatch Help */}
+            <div className={'htx-tracking-column htx-tracking-column-overview'}>
+              <div
+                className={`htx-tracking-overview${matchedShipment || searchedCode ? ' has-result' : ''}`}
+              >
+                {!searchedCode && (
+                  <div className={'htx-tracking-panel-empty'}>
+                    <span className={'htx-tracking-empty-mark'} aria-hidden={'true'} />
+                    <p>Shipment status and progress will appear here after you search.</p>
                   </div>
-                  <p className={'trk-error-copy'}>
-                    Check the number and try again. Tracking numbers look like{' '}
-                    <strong>HTX-123456</strong>. If you still need assistance, our dispatch team can
-                    help.
-                  </p>
-                  <a href={'/contact'} className={'trk-error-link'}>
-                    Contact Haultrex Dispatch{' '}
-                    <ArrowUpRight size={15} strokeWidth={2} aria-hidden={'true'} />
-                  </a>
-                </div>
-              )}
+                )}
 
-              {matchedShipment && (
-                <div className={'trk-parcel-outer'} aria-live={'polite'}>
-                  <div className={'trk-parcel-inner'}>
-                    <div className={'trk-parcel-header'}>
-                      <span className={'trk-parcel-badge'} aria-hidden={'true'}>
-                        <Package size={20} strokeWidth={2} />
+                {searchedCode && !matchedShipment && (
+                  <div className={'htx-track-result htx-track-result-empty'} aria-live={'polite'}>
+                    <h2>No shipment found</h2>
+                    <p>
+                      Check the reference and try again. If it still does not appear, contact
+                      Haultrex for help.
+                    </p>
+                  </div>
+                )}
+
+                {matchedShipment && (
+                  <article className={'htx-track-result'} aria-live={'polite'}>
+                    <header className={'htx-track-result-head'}>
+                      <div>
+                        <p className={'htx-page-eyebrow'}>Tracking reference</p>
+                        <h2>{matchedShipment.tracking}</h2>
+                      </div>
+                      <span
+                        className={'htx-tracking-status'}
+                        data-state={normalizedStatus(matchedShipment.status).replaceAll(' ', '-')}
+                      >
+                        {matchedShipment.status}
+                      </span>
+                    </header>
+
+                    <div className={'htx-track-route'}>
+                      <div>
+                        <span>Origin</span>
+                        <strong>{fromPlace}</strong>
+                      </div>
+                      <span className={'htx-track-route-arrow'} aria-hidden={'true'}>
+                        &rarr;
                       </span>
                       <div>
-                        <h2 className={'trk-parcel-title'}>Parcel information</h2>
-                        <p className={'trk-parcel-sub'}>Public details about this shipment.</p>
+                        <span>Destination</span>
+                        <strong>{toPlace}</strong>
                       </div>
-                    </div>
-
-                    <button
-                      type={'button'}
-                      className={'trk-print-btn'}
-                      onClick={() =>
-                        printInvoice(
-                          shipmentToInvoiceRecord(matchedShipment),
-                          toInvoiceEvents(matchedUpdates)
-                        )
-                      }
-                    >
-                      <Printer size={17} strokeWidth={2} aria-hidden={'true'} />
-                      <span>Print invoice</span>
-                    </button>
-
-                    <dl className={'trk-parcel-list'}>
-                      <div className={'trk-parcel-item'}>
-                        <dt>Tracking reference</dt>
-                        <dd>{matchedShipment.tracking}</dd>
-                      </div>
-                      <div className={'trk-parcel-item'}>
-                        <dt>Status</dt>
-                        <dd>{matchedShipment.status}</dd>
-                      </div>
-                      {currentLocationDisplay && (
-                        <div className={'trk-parcel-item'}>
-                          <dt>Current location</dt>
-                          <dd>{currentLocationDisplay}</dd>
+                      {latestLocationDisplay && (
+                        <div>
+                          <span>Latest location</span>
+                          <strong>{latestLocationDisplay}</strong>
                         </div>
                       )}
-                      <div className={'trk-parcel-item'}>
-                        <dt>Service</dt>
-                        <dd>{matchedShipment.mode || 'Standard'}</dd>
+                      {hasDate(matchedShipment.estimated) && (
+                        <div>
+                          <span>Estimated delivery</span>
+                          <strong>{dateLabel(matchedShipment.estimated)}</strong>
+                        </div>
+                      )}
+                    </div>
+
+                    <section
+                      className={'htx-track-progress-section'}
+                      aria-label={'Shipment progress'}
+                    >
+                      <h3>Shipment progress</h3>
+                      <ol
+                        className={'htx-track-progress'}
+                        style={{ '--steps-count': progressSteps.length } as React.CSSProperties}
+                      >
+                        {progressSteps.map((step, index) => {
+                          const state = getStageState(index);
+                          const isAttention = index === customsIdx && state === 'current';
+                          return (
+                            <li
+                              key={step.key}
+                              className={'htx-track-progress-step'}
+                              data-state={state}
+                              data-attention={isAttention ? 'true' : undefined}
+                            >
+                              <span className={'htx-track-progress-mark'} aria-hidden={'true'}>
+                                <span className={'htx-live-icon'}>
+                                  {state === 'complete' ? (
+                                    <Check size={18} strokeWidth={2.2} />
+                                  ) : (
+                                    renderStageIcon(step.icon, matchedShipment.mode || '', 18)
+                                  )}
+                                </span>
+                              </span>
+                              <span className={'htx-track-progress-label'}>{step.label}</span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </section>
+                  </article>
+                )}
+              </div>
+
+              <section className={'htx-tracking-help-card'} aria-label={'Dispatch support'}>
+                <p className={'htx-page-eyebrow'}>Shipment lookup</p>
+                <h3>Need help with your shipment?</h3>
+                <p>
+                  Enter your Haultrex reference above to review real-time status, or contact our
+                  dispatch team for waybill, customs, or delivery coordination.
+                </p>
+                <a className={'htx-tracking-button'} href={'/contact'}>
+                  <span>Contact Haultrex</span>
+                  <ArrowRight size={15} strokeWidth={2} aria-hidden={'true'} />
+                </a>
+              </section>
+            </div>
+
+            {/* Column 2: Stopover + Shipment Route (Mapbox) + Recent Updates */}
+            <div className={'htx-tracking-column htx-tracking-column-route'}>
+              {matchedShipment && stopoverPlace && (
+                <div className={'htx-tracking-stopover-wrap htx-live-extras'}>
+                  <article className={'htx-live-card htx-live-stopover'}>
+                    <header className={'htx-live-card-head'}>
+                      <span className={'htx-live-stopover-badge'} aria-hidden={'true'}>
+                        {renderStageIcon('stopover', matchedShipment.mode || '', 22)}
+                      </span>
+                      <div>
+                        <h3>Stopover point</h3>
+                        <p>Your shipment passes through this intermediate location.</p>
                       </div>
-                      <div className={'trk-parcel-item'}>
-                        <dt>Carrier</dt>
+                    </header>
+                    <dl className={'htx-live-details'}>
+                      <div>
+                        <dt>Location</dt>
+                        <dd>{stopoverPlace}</dd>
+                      </div>
+                      <div>
+                        <dt>Status</dt>
                         <dd>
-                          {(matchedShipment.carrier || 'HAULTREX GLOBAL LOGISTICS').toUpperCase()}
-                        </dd>
-                      </div>
-                      <div className={'trk-parcel-item'}>
-                        <dt>Weight</dt>
-                        <dd>{formatWeight(matchedShipment.weight)}</dd>
-                      </div>
-                      <div className={'trk-parcel-item'}>
-                        <dt>Booked</dt>
-                        <dd>{formatParcelDate(matchedShipment.created) || 'Pending booking'}</dd>
-                      </div>
-                      <div className={'trk-parcel-item'}>
-                        <dt>Picked up</dt>
-                        <dd>
-                          {matchedShipment.pickup
-                            ? formatParcelDate(matchedShipment.pickup)
-                            : 'Pending pickup'}
-                        </dd>
-                      </div>
-                      <div className={'trk-parcel-item'}>
-                        <dt>Estimated delivery</dt>
-                        <dd>
-                          {matchedShipment.estimated
-                            ? formatParcelDate(matchedShipment.estimated)
-                            : 'Pending schedule'}
+                          {normalizedStatus(matchedShipment.status) === 'stopover'
+                            ? 'Currently at stopover'
+                            : stopoverVisited
+                              ? 'Stopover completed'
+                              : 'Stopover planned'}
                         </dd>
                       </div>
                     </dl>
-                  </div>
+                    <p className={'htx-live-note'}>
+                      Your shipment is processed at this location on its way to the final
+                      destination.
+                    </p>
+                  </article>
                 </div>
               )}
-            </div>
 
-            {/* Right Column: Shipment Progress + Shipment Route (Mapbox) + Recent Updates */}
-            <div className={'trk-col'}>
-              {matchedShipment && progressVisuals && (
-                <section className={'trk-progress-card'} aria-label={'Shipment progress'}>
-                  <h2 className={'trk-progress-title'}>Shipment progress</h2>
-                  <div className={'trk-progress-scroll'}>
-                    <div className={'trk-progress-steps'} role={'list'}>
-                      {PROGRESS_STEPS.map((step, index) => {
-                        const visual = progressVisuals[index];
-                        return (
-                          <div
-                            key={step.key}
-                            className={`trk-prog-step is-${visual}`}
-                            role={'listitem'}
-                          >
-                            <span className={'trk-prog-halo'}>
-                              <span className={'trk-prog-circle'}>
-                                {renderProgressIcon(step.key, visual)}
-                              </span>
-                            </span>
-                            <span className={'trk-prog-label'}>{step.label}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </section>
-              )}
-
-              <section className={'trk-card'} aria-labelledby={'tracking-map-title'}>
-                <div className={'trk-panel-head'}>
+              <section className={'htx-tracking-map-panel'} aria-labelledby={'tracking-map-title'}>
+                <div className={'htx-tracking-panel-heading'}>
                   <div>
-                    <p className={'trk-eyebrow'}>Route overview</p>
-                    <h2 id={'tracking-map-title'} className={'trk-panel-title'}>
-                      Shipment route
-                    </h2>
+                    <p className={'htx-page-eyebrow'}>Route overview</p>
+                    <h2 id={'tracking-map-title'}>Shipment route</h2>
                   </div>
-                  <span className={'trk-map-caption'}>Map view</span>
+                  <span className={'htx-map-caption'}>Map view</span>
                 </div>
                 {matchedShipment ? (
                   <Suspense
                     fallback={
-                      <div className={'trk-map-box'} aria-live={'polite'}>
-                        <div className={'trk-map-placeholder'} aria-hidden={'true'}>
-                          <div className={'trk-map-grid-bg'} />
-                          <div className={'trk-map-route-preview'}>
-                            <span className={'trk-map-pin'} />
-                            <span className={'trk-map-pin end'} />
-                          </div>
-                          <span className={'trk-map-placeholder-copy'}>
-                            Loading live route map...
+                      <div className={'htx-tracking-map htx-live-map'} aria-live={'polite'}>
+                        <div className={'htx-map-placeholder'} aria-hidden={'true'}>
+                          <span className={'htx-map-route-line'} />
+                          <span className={'htx-map-pin htx-map-pin-start'} />
+                          <span className={'htx-map-pin htx-map-pin-end'} />
+                          <span className={'htx-map-placeholder-copy'}>
+                            Loading the shipment route…
                           </span>
                         </div>
                       </div>
@@ -710,17 +823,15 @@ export function SiteTrackingPage() {
                   </Suspense>
                 ) : (
                   <div
-                    className={'trk-map-box'}
+                    className={'htx-tracking-map htx-live-map'}
                     aria-label={'Shipment route map will appear after a tracking reference is entered'}
                     aria-live={'polite'}
                   >
-                    <div className={'trk-map-placeholder'} aria-hidden={'true'}>
-                      <div className={'trk-map-grid-bg'} />
-                      <div className={'trk-map-route-preview'}>
-                        <span className={'trk-map-pin'} />
-                        <span className={'trk-map-pin end'} />
-                      </div>
-                      <span className={'trk-map-placeholder-copy'}>
+                    <div className={'htx-map-placeholder'} aria-hidden={'true'}>
+                      <span className={'htx-map-route-line'} />
+                      <span className={'htx-map-pin htx-map-pin-start'} />
+                      <span className={'htx-map-pin htx-map-pin-end'} />
+                      <span className={'htx-map-placeholder-copy'}>
                         Route map appears with shipment details
                       </span>
                     </div>
@@ -728,80 +839,302 @@ export function SiteTrackingPage() {
                 )}
               </section>
 
-              <section className={'trk-card'} aria-labelledby={'tracking-updates-title'}>
-                <div className={'trk-panel-head'}>
+              <section
+                className={'htx-tracking-updates-panel'}
+                aria-labelledby={'tracking-updates-title'}
+              >
+                <div className={'htx-tracking-panel-heading'}>
                   <div>
-                    <p className={'trk-eyebrow'}>Shipment activity</p>
-                    <h2 id={'tracking-updates-title'} className={'trk-panel-title'}>
-                      Recent updates
-                    </h2>
+                    <p className={'htx-page-eyebrow'}>Shipment activity</p>
+                    <h2 id={'tracking-updates-title'}>Recent updates</h2>
                   </div>
                 </div>
-                <div aria-live={'polite'}>
+                <div className={'htx-tracking-updates'} aria-live={'polite'}>
                   {!matchedShipment ? (
-                    <p className={'trk-updates-empty'}>
+                    <p className={'htx-tracking-updates-empty'}>
                       Recorded shipment updates will appear here after you search.
                     </p>
                   ) : (
-                    <ol className={'trk-timeline'}>
-                      {timelineItems.map((ev, index) => (
-                        <li key={ev.id} className={`trk-ev${index === 0 ? ' first' : ''}`}>
-                          <span className={'trk-ev-dot'} aria-hidden={'true'} />
-                          <div>
-                            <div className={'trk-ev-t'}>
-                              {`${ev.status} — ${ev.location}`}
-                            </div>
-                            <div className={'trk-ev-m'}>
-                              {`${ev.description || ev.status} · ${formatStamp(ev.timestamp)}`}
-                            </div>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
+                    <>
+                      {matchedUpdates.length === 0 && (
+                        <p
+                          className={'htx-tracking-updates-empty'}
+                          style={{ marginBottom: '1.25rem' }}
+                        >
+                          The shipment is on file. No location updates have been posted yet.
+                        </p>
+                      )}
+
+                      <ol className={'htx-live-timeline'}>
+                        {progressSteps.map((stage, index) => {
+                          const state = getStageState(index);
+                          const events = updatesByStage[index] ?? [];
+                          const latest = events[0];
+                          const earlier = events.slice(1);
+                          const isAttention = index === customsIdx && state === 'current';
+                          const known = state !== 'upcoming';
+
+                          const fallbackPlace = !known
+                            ? ''
+                            : state === 'current' && (matchedShipment.currentLocation || '').trim()
+                              ? matchedShipment.currentLocation.trim()
+                              : index <= 1
+                                ? fromPlace
+                                : index === progressSteps.length - 1
+                                  ? toPlace
+                                  : stage.key === 'stopover'
+                                    ? stopoverPlace
+                                    : '';
+
+                          const fallbackDate = !known
+                            ? null
+                            : index === 0
+                              ? matchedShipment.created
+                              : index === 1
+                                ? matchedShipment.pickup
+                                : null;
+
+                          const placeText = latest?.location || fallbackPlace;
+                          const copyText = latest?.description || stage.blurb;
+
+                          return (
+                            <li
+                              key={stage.key}
+                              className={'htx-live-stage'}
+                              data-state={state}
+                              data-last={index === progressSteps.length - 1 ? 'true' : undefined}
+                              data-attention={isAttention ? 'true' : undefined}
+                              style={{ '--stage-index': String(index) } as React.CSSProperties}
+                            >
+                              <span className={'htx-live-stage-mark'} aria-hidden={'true'}>
+                                <span className={'htx-live-icon'}>
+                                  {renderStageIcon(stage.icon, matchedShipment.mode || '', 22)}
+                                </span>
+                              </span>
+
+                              <div className={'htx-live-stage-body'}>
+                                <div className={'htx-live-stage-head'}>
+                                  <div className={'htx-live-stage-title'}>
+                                    <h4>
+                                      {stage.title}
+                                      <span className={'htx-live-tag'} data-state={state}>
+                                        {state === 'complete'
+                                          ? 'Completed'
+                                          : state === 'current'
+                                            ? 'Current'
+                                            : 'Pending'}
+                                      </span>
+                                    </h4>
+                                    {placeText && (
+                                      <p className={'htx-live-stage-place'}>
+                                        <span className={'htx-live-icon'} aria-hidden={'true'}>
+                                          <MapPin size={15} strokeWidth={2} />
+                                        </span>
+                                        <span>{placeText}</span>
+                                      </p>
+                                    )}
+                                  </div>
+
+                                  {latest ? (
+                                    <time
+                                      className={'htx-live-stage-time'}
+                                      dateTime={latest.timestamp}
+                                    >
+                                      {dateTimeLabel(latest.timestamp)}
+                                    </time>
+                                  ) : fallbackDate && hasDate(fallbackDate) ? (
+                                    <time className={'htx-live-stage-time'} dateTime={fallbackDate}>
+                                      {dateLabel(fallbackDate)}
+                                    </time>
+                                  ) : null}
+                                </div>
+
+                                <p className={'htx-live-stage-copy'}>{copyText}</p>
+
+                                {latest &&
+                                  normalizedStatus(latest.status) !==
+                                    normalizedStatus(stage.title) && (
+                                    <p className={'htx-live-stage-status'}>{latest.status}</p>
+                                  )}
+
+                                {stage.key === 'stopover' &&
+                                  normalizedStatus(matchedShipment.status) === 'stopover' &&
+                                  stopoverPlace && (
+                                    <p className={'htx-live-stage-note'}>
+                                      Currently at stopover: {stopoverPlace}
+                                    </p>
+                                  )}
+
+                                {earlier.length > 0 && (
+                                  <ul className={'htx-live-stage-history'}>
+                                    {earlier.map((event) => (
+                                      <li key={event.id}>
+                                        <span>{event.location || event.status}</span>
+                                        <time>{dateTimeLabel(event.timestamp)}</time>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+
+                      {otherUpdates.length > 0 && (
+                        <section className={'htx-live-other'}>
+                          <h4>Other updates</h4>
+                          <ul>
+                            {otherUpdates.map((event) => (
+                              <li key={event.id}>
+                                <div>
+                                  <strong>{event.status}</strong>
+                                  <span>{event.location}</span>
+                                  {event.description && <p>{event.description}</p>}
+                                </div>
+                                <time>{dateTimeLabel(event.timestamp)}</time>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      )}
+                    </>
                   )}
                 </div>
               </section>
             </div>
           </section>
 
-          <section className={'trk-faq-section'} aria-labelledby={'tracking-faq-title'}>
-            <p className={'trk-eyebrow'}>Tracking support</p>
-            <h2 id={'tracking-faq-title'} className={'trk-faq-heading'}>
-              Questions about your shipment?
-            </h2>
-            <div className={'trk-faq-list'}>
-              <details className={'trk-faq-item'}>
+          {/* Parcel Information Card — Exact Double-Nested Panel Before FAQ (IMG_7787) */}
+          {matchedShipment && (
+            <section
+              className={'htx-tracking-updates-panel htx-live-parcel-row'}
+              aria-label={'Parcel information'}
+            >
+              <div className={'htx-live-extras'}>
+                <article className={'htx-live-card'}>
+                  <header className={'htx-live-card-head'}>
+                    <span className={'htx-live-card-icon'} aria-hidden={'true'}>
+                      <Package size={22} strokeWidth={2} />
+                    </span>
+                    <div>
+                      <h3>Parcel information</h3>
+                      <p>Public details about this shipment.</p>
+                    </div>
+                    <button
+                      type={'button'}
+                      className={'htx-live-print'}
+                      onClick={() =>
+                        printInvoice(
+                          shipmentToInvoiceRecord(matchedShipment),
+                          toInvoiceEvents(matchedUpdates)
+                        )
+                      }
+                    >
+                      <span className={'htx-live-icon'} aria-hidden={'true'}>
+                        <Printer size={16} strokeWidth={2} />
+                      </span>
+                      <span>Print invoice</span>
+                    </button>
+                  </header>
+
+                  <dl className={'htx-live-details'}>
+                    <div>
+                      <dt>Tracking reference</dt>
+                      <dd>{matchedShipment.tracking}</dd>
+                    </div>
+                    <div>
+                      <dt>Status</dt>
+                      <dd>{matchedShipment.status}</dd>
+                    </div>
+                    {latestLocationDisplay && (
+                      <div>
+                        <dt>Current location</dt>
+                        <dd>{latestLocationDisplay}</dd>
+                      </div>
+                    )}
+                    {matchedShipment.mode && (
+                      <div>
+                        <dt>Service</dt>
+                        <dd>{matchedShipment.mode}</dd>
+                      </div>
+                    )}
+                    {matchedShipment.carrier && (
+                      <div>
+                        <dt>Carrier</dt>
+                        <dd>{matchedShipment.carrier.toUpperCase()}</dd>
+                      </div>
+                    )}
+                    {matchedShipment.weight && (
+                      <div>
+                        <dt>Weight</dt>
+                        <dd>{weightText(matchedShipment.weight)}</dd>
+                      </div>
+                    )}
+                    {hasDate(matchedShipment.created) && (
+                      <div>
+                        <dt>Booked</dt>
+                        <dd>{dateLabel(matchedShipment.created)}</dd>
+                      </div>
+                    )}
+                    {hasDate(matchedShipment.pickup) && (
+                      <div>
+                        <dt>Picked up</dt>
+                        <dd>{dateLabel(matchedShipment.pickup)}</dd>
+                      </div>
+                    )}
+                    {hasDate(matchedShipment.estimated) && (
+                      <div>
+                        <dt>Estimated delivery</dt>
+                        <dd>{dateLabel(matchedShipment.estimated)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </article>
+              </div>
+            </section>
+          )}
+
+          <section className={'htx-tracking-faq'} aria-labelledby={'tracking-faq-title'}>
+            <p className={'htx-page-eyebrow'}>Tracking support</p>
+            <h2 id={'tracking-faq-title'}>Questions about your shipment?</h2>
+            <div className={'htx-tracking-faq-list'}>
+              <details>
                 <summary>Where can I find my tracking reference?</summary>
                 <p>
-                  Use the Haultrex reference shared in your booking confirmation or issued by
-                  your dispatch coordinator.
+                  Use the Haultrex reference shared with you for this shipment in your booking
+                  confirmation or waybill documentation.
                 </p>
               </details>
-              <details className={'trk-faq-item'}>
+              <details>
                 <summary>Why can’t I see a shipment here?</summary>
                 <p>
-                  Shipments appear once registered by Haultrex dispatch. Double-check your
-                  reference format (for example, HTX-123456) or contact dispatch if a recent
-                  booking has not appeared yet.
+                  Check the reference for typing errors (for example, HTX-123456). Public tracking
+                  displays the route and status summary once registered by operations.
                 </p>
               </details>
-              <details className={'trk-faq-item'}>
+              <details>
                 <summary>How often are the updates refreshed?</summary>
                 <p>
-                  Updates appear here as soon as our operations team records a new location scan,
-                  customs clearance update, or delivery milestone.
+                  The page shows updates as soon as an operator records them. The route map displays
+                  the recorded corridor and latest reported location in real time.
                 </p>
               </details>
             </div>
           </section>
+
+          <p className={'htx-tracking-note'}>
+            Public tracking shows the route, status, and shipment details printed on the waybill
+            invoice. It does not reveal internal payment records or private operations notes.
+          </p>
         </div>
       </main>
 
       <section className={'trk-partner-cta'} aria-labelledby={'tracking-cta-title'}>
-        <div className={'trk-container'}>
+        <div className={'htx-page-main'}>
           <div className={'trk-partner-card'}>
             <div className={'trk-partner-copy'}>
-              <p className={'trk-eyebrow'}>Your Delivery Partner</p>
+              <p className={'htx-page-eyebrow'}>Your Delivery Partner</p>
               <h2 id={'tracking-cta-title'}>Partner in your global logistics journey</h2>
             </div>
             <a href={'/contact'} className={'trk-partner-btn'}>

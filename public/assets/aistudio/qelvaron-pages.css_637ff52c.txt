@@ -1,0 +1,1778 @@
+.qelvaron-document-page {
+  min-height: 100vh;
+  color: #17202d;
+  background: #f5f6f8;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.qelvaron-legal-page .navbar .nav-link {
+  color: #17202d !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+.qelvaron-legal-page .navbar .nav-link:hover {
+  color: #e95622 !important;
+}
+
+.qelvaron-legal-page .navbar .nav-slash,
+.qelvaron-legal-page .navbar .hamburger-line {
+  color: #7b8794 !important;
+  background-color: #7b8794 !important;
+}
+
+.qelvaron-page-header {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 28px;
+  padding: 18px clamp(20px, 4vw, 64px);
+  background: #fff;
+  border-bottom: 1px solid #e7e9ed;
+}
+
+.qelvaron-page-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+  color: #111827;
+  text-decoration: none;
+}
+
+.qelvaron-page-brand-mark {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 5px;
+  color: #121212;
+  background: #f15a24;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.qelvaron-page-brand-name {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.075em;
+  line-height: 1;
+}
+
+.qelvaron-page-brand-name small {
+  color: #657080;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.qelvaron-page-nav {
+  position: static !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.qelvaron-page-nav .nav-link {
+  padding: 8px 1px;
+  color: #283140;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.qelvaron-page-nav .nav-link:hover,
+.qelvaron-page-nav .nav-link[aria-current="page"] {
+  color: #e84f1c;
+}
+
+.qelvaron-page-nav .nav-slash {
+  color: #c4c9d0;
+  font-size: 12px;
+}
+
+.qelvaron-page-contact {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: 24px;
+  color: #151515;
+  background: #f5f5f5;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.qelvaron-page-contact:hover {
+  color: #fff;
+  background: #f15a24;
+}
+
+.qelvaron-sr-only {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.qelvaron-mobile-nav-search {
+  display: none;
+  width: 100%;
+}
+
+.qelvaron-tracking-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.qelvaron-search-input-wrap {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #d5d9df;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.qelvaron-search-icon {
+  flex: 0 0 auto;
+  color: #747e8b;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.qelvaron-tracking-search-form input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #17202d;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+}
+
+.qelvaron-tracking-search-form input::placeholder {
+  color: #818a96;
+  opacity: 1;
+}
+
+.qelvaron-tracking-search-form input:focus-visible {
+  outline: 2px solid #f15a24;
+  outline-offset: 3px;
+}
+
+.qelvaron-tracking-search-form button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  color: #171717;
+  background: #f15a24;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.qelvaron-tracking-search-form button:hover {
+  background: #ff7440;
+}
+
+.qelvaron-tracking-search-status {
+  min-height: 1em;
+  margin: 6px 0 0;
+  color: #657080;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.qelvaron-mobile-nav-search .qelvaron-tracking-search-form {
+  padding: 4px;
+  border: 1px solid #d5d9df;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.qelvaron-mobile-nav-search .qelvaron-search-input-wrap {
+  min-height: 39px;
+  gap: 8px;
+  padding: 0 7px;
+  border: 0;
+}
+
+.qelvaron-mobile-nav-search .qelvaron-tracking-search-form input {
+  height: 37px;
+  font-size: 14px;
+}
+
+.qelvaron-mobile-nav-search .qelvaron-tracking-search-form button {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.qelvaron-mobile-nav-quote {
+  display: none;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  border-radius: 6px;
+  color: #171717 !important;
+  background: #f15a24;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.qelvaron-mobile-nav-quote:hover {
+  background: #ff7440;
+}
+
+.qelvaron-home-tracking-search {
+  width: min(100%, 520px);
+  margin-top: 12px;
+}
+
+.qelvaron-page-tracking-search {
+  width: min(100%, 620px);
+  margin-top: 20px;
+}
+
+.qelvaron-home-tracking-search .qelvaron-tracking-search-form {
+  padding: 6px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
+}
+
+.qelvaron-home-tracking-search .qelvaron-search-input-wrap {
+  min-height: 48px;
+  border-color: transparent;
+}
+
+.qelvaron-home-tracking-search .qelvaron-tracking-search-form input {
+  height: 46px;
+  font-size: 15px;
+}
+
+.qelvaron-home-tracking-search .qelvaron-tracking-search-form button {
+  min-height: 48px;
+  padding: 0 19px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.qelvaron-home-tracking-search .qelvaron-tracking-search-status {
+  color: #fff;
+}
+
+.qelvaron-page-mobile-menu {
+  display: none;
+}
+
+.qelvaron-page-mobile-menu summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15px;
+  border: 1px solid #e4e7eb;
+  border-radius: 22px;
+  color: #1d2731;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.qelvaron-page-mobile-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.qelvaron-page-mobile-menu summary::after {
+  width: 7px;
+  height: 7px;
+  margin-left: 10px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: "";
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.qelvaron-page-mobile-menu[open] summary::after {
+  transform: rotate(225deg) translate(-1px, -1px);
+}
+
+.qelvaron-page-mobile-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  width: min(82vw, 260px);
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid #e4e7eb;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgb(16 25 35 / 14%);
+}
+
+.qelvaron-page-mobile-panel a {
+  display: block;
+  padding: 12px 13px;
+  border-radius: 5px;
+  color: #263241;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.qelvaron-page-mobile-panel a:hover,
+.qelvaron-page-mobile-panel a[aria-current="page"] {
+  color: #cf4619;
+  background: #fff3ee;
+}
+
+.qelvaron-page-main {
+  width: min(100% - 40px, 1160px);
+  margin: 0 auto;
+}
+
+.qelvaron-page-footer {
+  display: flex;
+  min-height: 100px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 72px;
+  padding: 22px clamp(20px, 4vw, 64px);
+  color: #d7dce3;
+  background: #101923;
+  font-size: 12px;
+}
+
+.qelvaron-page-footer p {
+  margin: 0;
+}
+
+.qelvaron-page-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+
+.qelvaron-page-footer .footer-page-link {
+  color: #f4f5f7;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.qelvaron-page-footer .footer-page-link:hover {
+  color: #ff7848;
+}
+
+.qelvaron-tracking-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 38px 0 26px;
+  padding: clamp(34px, 7vw, 78px);
+  border-radius: 12px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 88% 10%, rgb(241 90 36 / 24%), transparent 38%),
+    linear-gradient(120deg, #101923 0%, #1e2b39 100%);
+}
+
+.qelvaron-tracking-hero::after {
+  position: absolute;
+  right: -50px;
+  bottom: -175px;
+  width: 360px;
+  height: 360px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 38px rgb(255 255 255 / 3%), 0 0 0 76px rgb(255 255 255 / 2%);
+  content: "";
+}
+
+.qelvaron-page-eyebrow {
+  margin: 0 0 14px;
+  color: #ff8a5f;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.qelvaron-tracking-hero h1 {
+  max-width: 740px;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(40px, 6vw, 68px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.qelvaron-tracking-hero > p:last-child {
+  max-width: 690px;
+  margin: 22px 0 0;
+  color: #d8dfe7;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.7;
+}
+
+.qelvaron-tracking-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid #e2e5e9;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 38px rgb(16 25 35 / 5%);
+}
+
+.qelvaron-tracking-card h2 {
+  margin: 0 0 10px;
+  color: #182330;
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.025em;
+}
+
+.qelvaron-tracking-card p {
+  max-width: 700px;
+  margin: 0;
+  color: #5c6673;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.qelvaron-tracking-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border: 1px solid #f5d3c6;
+  border-radius: 999px;
+  color: #963a1a;
+  background: #fff5f0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.qelvaron-tracking-status::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f15a24;
+  content: "";
+}
+
+.qelvaron-tracking-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin: 24px 0 0;
+}
+
+.qelvaron-tracking-button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border-radius: 28px;
+  color: #111827;
+  background: #f15a24;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.qelvaron-tracking-button:hover {
+  transform: translateY(-1px);
+  background: #ff7440;
+}
+
+.qelvaron-tracking-note {
+  max-width: 760px;
+  margin: 24px 0 0;
+  color: #657080;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.qelvaron-legal-top {
+  padding: 54px 0 30px;
+}
+
+.qelvaron-legal-top .qelvaron-page-eyebrow {
+  margin-bottom: 10px;
+}
+
+.qelvaron-legal-top h1 {
+  margin: 0;
+  color: #17202d;
+  font-size: clamp(38px, 6vw, 58px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+
+.qelvaron-legal-updated {
+  margin: 16px 0 0;
+  color: #667180;
+  font-size: 13px;
+}
+
+.qelvaron-legal-draft {
+  margin: 24px 0 0;
+  padding: 17px 20px;
+  border: 1px solid #f0c6b3;
+  border-left: 4px solid #f15a24;
+  border-radius: 6px;
+  color: #553223;
+  background: #fff6f1;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.qelvaron-legal-draft strong {
+  color: #3a261e;
+}
+
+.qelvaron-legal-intro {
+  max-width: 860px;
+  margin: 0 0 28px;
+  color: #4f5b68;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.qelvaron-legal-toc {
+  margin: 0 0 34px;
+  padding: 24px;
+  border: 1px solid #e2e5e9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.qelvaron-legal-toc h2 {
+  margin: 0 0 14px;
+  color: #182330;
+  font-size: 16px;
+}
+
+.qelvaron-legal-toc ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 28px;
+  margin: 0;
+  padding-left: 20px;
+  color: #e84f1c;
+  font-size: 13px;
+}
+
+.qelvaron-legal-toc a {
+  color: #374252;
+  line-height: 1.55;
+  text-decoration-color: #d4d8de;
+  text-underline-offset: 3px;
+}
+
+.qelvaron-legal-toc a:hover {
+  color: #e84f1c;
+}
+
+.qelvaron-legal-content {
+  padding: clamp(24px, 5vw, 54px);
+  border: 1px solid #e3e6e9;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 38px rgb(16 25 35 / 4%);
+}
+
+.qelvaron-legal-content section + section {
+  margin-top: 36px;
+  padding-top: 31px;
+  border-top: 1px solid #eceef1;
+}
+
+.qelvaron-legal-content h2 {
+  margin: 0 0 13px;
+  color: #17202d;
+  font-size: clamp(20px, 2.7vw, 25px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.qelvaron-legal-content h3 {
+  margin: 22px 0 8px;
+  color: #263241;
+  font-size: 16px;
+}
+
+.qelvaron-legal-content p,
+.qelvaron-legal-content li {
+  color: #4f5b68;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.qelvaron-legal-content p {
+  margin: 0 0 13px;
+}
+
+.qelvaron-legal-content ul,
+.qelvaron-legal-content ol {
+  margin: 10px 0 16px;
+  padding-left: 23px;
+}
+
+.qelvaron-legal-content li + li {
+  margin-top: 7px;
+}
+
+.qelvaron-legal-content a {
+  color: #cf4619;
+  text-underline-offset: 3px;
+}
+
+.qelvaron-legal-contact {
+  padding: 18px 20px;
+  border-radius: 6px;
+  background: #f5f6f8;
+}
+
+@media (max-width: 1050px) {
+  .qelvaron-page-header {
+    grid-template-columns: auto 1fr;
+    gap: 10px 20px;
+  }
+
+  .qelvaron-page-nav {
+    display: none !important;
+  }
+
+  .qelvaron-page-mobile-menu {
+    position: relative;
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .qelvaron-page-mobile-panel .qelvaron-mobile-nav-search {
+    display: block !important;
+    margin-bottom: 7px;
+  }
+
+  .qelvaron-page-mobile-panel .qelvaron-mobile-nav-quote {
+    display: flex !important;
+    margin-top: 9px;
+  }
+
+  .qelvaron-page-contact {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 640px) {
+  .qelvaron-page-header {
+    grid-template-columns: 1fr auto;
+    padding: 14px 18px;
+  }
+
+  .qelvaron-page-brand {
+    min-width: 0;
+  }
+
+  .qelvaron-page-nav {
+    display: none !important;
+  }
+
+  .qelvaron-page-mobile-menu {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .qelvaron-page-contact {
+    display: none;
+  }
+
+  .qelvaron-page-main {
+    width: min(100% - 28px, 1160px);
+  }
+
+  .qelvaron-tracking-hero {
+    margin-top: 20px;
+    padding: 32px 24px;
+  }
+
+  .qelvaron-tracking-card {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 23px;
+  }
+
+  .qelvaron-tracking-status {
+    justify-self: start;
+  }
+
+  .qelvaron-legal-top {
+    padding-top: 36px;
+  }
+
+  .qelvaron-legal-toc {
+    padding: 20px;
+  }
+
+  .qelvaron-legal-toc ol {
+    grid-template-columns: 1fr;
+  }
+
+  .qelvaron-legal-content {
+    padding: 24px 20px;
+  }
+
+  .qelvaron-page-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 48px;
+    padding: 25px 20px;
+  }
+
+  .qelvaron-home-tracking-search {
+    width: 100%;
+  }
+
+  .qelvaron-home-tracking-search .qelvaron-tracking-search-form {
+    gap: 5px;
+    padding: 5px;
+  }
+
+  .qelvaron-home-tracking-search .qelvaron-tracking-search-form button {
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 991px) {
+  .qelvaron-mobile-nav-search {
+    display: block;
+    margin: 0 0 8px;
+    order: -1;
+  }
+
+  .qelvaron-mobile-nav-quote {
+    display: flex;
+    width: 100%;
+    order: 99;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qelvaron-page-contact,
+  .qelvaron-tracking-button {
+    transition: none;
+  }
+}
+
+.qelvaron-tracking-result[hidden] {
+  display: none;
+}
+
+.qelvaron-tracking-result:not([hidden]) {
+  margin-top: 22px;
+}
+
+.qelvaron-track-result {
+  overflow: hidden;
+  border: 1px solid var(--_colors---border-300, #e2e5e9);
+  border-radius: 8px;
+  color: var(--_colors---secondary-200, #17202d);
+  background: var(--_colors---primary-100, #fff);
+}
+
+.qelvaron-track-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px;
+  border-bottom: 1px solid var(--_colors---border-300, #e2e5e9);
+}
+
+.qelvaron-track-result-head .qelvaron-page-eyebrow {
+  margin-bottom: 6px;
+}
+
+.qelvaron-track-result-head h2 {
+  margin: 0;
+  color: var(--_colors---secondary-200, #17202d);
+  font-family: var(--font-family--aspekta, Arial, sans-serif);
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: var(--font-weight--medium, 600);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.qelvaron-tracking-status[data-state="delivered"] {
+  border-color: #c8ded4;
+  color: #275b45;
+  background: #f1f8f4;
+}
+
+.qelvaron-tracking-status[data-state="delivered"]::before {
+  background: #438a68;
+}
+
+.qelvaron-track-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--_colors---border-300, #e2e5e9);
+  background: var(--_colors---primary-200, #f6f7f8);
+}
+
+.qelvaron-track-route > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--_colors---border-300, #e2e5e9);
+  border-radius: 6px;
+  background: var(--_colors---primary-100, #fff);
+}
+
+.qelvaron-track-route > div:nth-of-type(1) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.qelvaron-track-route > span {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  color: var(--_colors---brand-100, #f15a24);
+  font-size: 20px;
+}
+
+.qelvaron-track-route > div:nth-of-type(2) {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.qelvaron-track-route > div:nth-of-type(3) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.qelvaron-track-route > div:nth-of-type(4) {
+  grid-column: 2 / 4;
+  grid-row: 2;
+}
+
+.qelvaron-track-route > div span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 11px;
+}
+
+.qelvaron-track-route > div strong {
+  display: block;
+  color: var(--_colors---secondary-200, #17202d);
+  font-size: 13px;
+  font-weight: var(--font-weight--medium, 600);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.qelvaron-track-progress-section,
+.qelvaron-track-history {
+  padding: 20px 22px;
+}
+
+.qelvaron-track-progress-section h3,
+.qelvaron-track-section-head h3 {
+  margin: 0;
+  color: var(--_colors---secondary-200, #17202d);
+  font-family: var(--font-family--aspekta, Arial, sans-serif);
+  font-size: 16px;
+  font-weight: var(--font-weight--medium, 600);
+}
+
+.qelvaron-track-progress {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qelvaron-track-progress-step {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.qelvaron-track-progress-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--_colors---border-300, #d5d9df);
+  border-radius: 50%;
+  color: var(--_colors---dark-100, #657080);
+  background: var(--_colors---primary-100, #fff);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.qelvaron-track-progress-step[data-state="complete"],
+.qelvaron-track-progress-step[data-state="current"] {
+  color: var(--_colors---secondary-200, #17202d);
+}
+
+.qelvaron-track-progress-step[data-state="complete"] .qelvaron-track-progress-mark,
+.qelvaron-track-progress-step[data-state="current"] .qelvaron-track-progress-mark {
+  border-color: var(--_colors---brand-100, #f15a24);
+  color: var(--_colors---primary-100, #fff);
+  background: var(--_colors---brand-100, #f15a24);
+}
+
+.qelvaron-track-progress-step[data-state="current"] .qelvaron-track-progress-mark {
+  outline: 4px solid rgb(241 90 36 / 15%);
+}
+
+.qelvaron-track-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.qelvaron-track-section-head > span {
+  color: var(--_colors---dark-100, #657080);
+  font-size: 11px;
+}
+
+.qelvaron-track-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qelvaron-track-event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+.qelvaron-track-event:not(:last-child)::before {
+  position: absolute;
+  top: 11px;
+  bottom: 0;
+  left: 5px;
+  width: 1px;
+  background: var(--_colors---border-300, #d5d9df);
+  content: "";
+}
+
+.qelvaron-track-event-mark {
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin-top: 4px;
+  border: 2px solid var(--_colors---brand-100, #f15a24);
+  border-radius: 50%;
+  background: var(--_colors---primary-100, #fff);
+}
+
+.qelvaron-track-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px 14px;
+}
+
+.qelvaron-track-event-head strong {
+  color: var(--_colors---secondary-200, #17202d);
+  font-size: 13px;
+  font-weight: var(--font-weight--medium, 600);
+}
+
+.qelvaron-track-event-head time {
+  color: var(--_colors---dark-100, #657080);
+  font-size: 11px;
+}
+
+.qelvaron-track-event p {
+  margin: 5px 0 0;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.qelvaron-track-event .qelvaron-track-event-location {
+  color: var(--_colors---secondary-200, #17202d);
+  font-weight: var(--font-weight--medium, 600);
+}
+
+.qelvaron-track-result-empty {
+  padding: 22px;
+}
+
+.qelvaron-track-result-empty h2 {
+  margin: 0 0 8px;
+  color: var(--_colors---secondary-200, #17202d);
+  font-family: var(--font-family--aspekta, Arial, sans-serif);
+  font-size: 20px;
+}
+
+.qelvaron-track-result-empty > p:last-child {
+  margin: 0;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.qelvaron-tracking-faq {
+  margin: 44px 0 0;
+  padding: clamp(22px, 4vw, 36px);
+  border: 1px solid var(--_colors---border-300, #e2e5e9);
+  border-radius: 8px;
+  background: var(--_colors---primary-100, #fff);
+}
+
+.qelvaron-tracking-faq > h2 {
+  margin: 0 0 18px;
+  color: var(--_colors---secondary-200, #17202d);
+  font-family: var(--font-family--aspekta, Arial, sans-serif);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: var(--font-weight--medium, 600);
+  letter-spacing: -0.03em;
+}
+
+.qelvaron-tracking-faq-list {
+  display: grid;
+  gap: 8px;
+}
+
+.qelvaron-tracking-faq-list details {
+  border-top: 1px solid var(--_colors---border-300, #e2e5e9);
+}
+
+.qelvaron-tracking-faq-list summary {
+  padding: 15px 2px;
+  color: var(--_colors---secondary-200, #17202d);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: var(--font-weight--medium, 600);
+}
+
+.qelvaron-tracking-faq-list details p {
+  max-width: 760px;
+  margin: -3px 0 16px;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Tracking workspace: restrained two-column layout using the existing Qelvaron palette. */
+.qelvaron-tracking-page .qelvaron-page-main {
+  width: min(100% - 48px, 1320px);
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-hero {
+  margin: 34px 0 22px;
+  padding: clamp(30px, 5vw, 54px) clamp(26px, 5vw, 62px);
+}
+
+.qelvaron-tracking-workspace {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.88fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: 22px;
+  margin: 0 0 40px;
+}
+
+.qelvaron-tracking-column {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.qelvaron-tracking-search-card,
+.qelvaron-tracking-map-panel,
+.qelvaron-tracking-updates-panel,
+.qelvaron-tracking-overview {
+  min-width: 0;
+  border: 1px solid var(--_colors---border-300, #e2e5e9);
+  border-radius: 9px;
+  background: var(--_colors---primary-100, #fff);
+  box-shadow: 0 10px 28px rgb(16 25 35 / 4%);
+}
+
+.qelvaron-tracking-search-card {
+  display: block;
+  padding: clamp(22px, 3vw, 32px);
+}
+
+.qelvaron-tracking-card-copy h2,
+.qelvaron-tracking-panel-heading h2 {
+  margin: 0;
+  color: var(--_colors---secondary-200, #17202d);
+  font-family: var(--font-family--aspekta, inherit);
+  font-size: clamp(20px, 2.2vw, 25px);
+  font-weight: var(--font-weight--medium, 600);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.qelvaron-tracking-card-copy > p:not(.qelvaron-page-eyebrow) {
+  max-width: 520px;
+  margin: 11px 0 0;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.qelvaron-tracking-page .qelvaron-page-tracking-search {
+  width: 100%;
+  margin-top: 21px;
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-search-form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.qelvaron-tracking-page .qelvaron-search-input-wrap {
+  min-height: 52px;
+  border-radius: 5px;
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-search-form input {
+  height: 50px;
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-search-form button {
+  min-height: 48px;
+  border-radius: 5px;
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-search-status {
+  margin-top: 9px;
+  font-size: 12px;
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-next {
+  margin-top: 19px;
+}
+
+.qelvaron-tracking-overview {
+  overflow: hidden;
+  min-height: 116px;
+}
+
+.qelvaron-tracking-panel-empty {
+  display: flex;
+  min-height: 116px;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px;
+}
+
+.qelvaron-tracking-panel-empty p,
+.qelvaron-tracking-updates-empty {
+  margin: 0;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.qelvaron-tracking-empty-mark {
+  position: relative;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #f3c7b6;
+  border-radius: 50%;
+  background: #fff6f2;
+}
+
+.qelvaron-tracking-empty-mark::before,
+.qelvaron-tracking-empty-mark::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 1px;
+  background: #e95622;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.qelvaron-tracking-empty-mark::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.qelvaron-tracking-overview:has(.qelvaron-tracking-result:not([hidden])) .qelvaron-tracking-panel-empty {
+  display: none;
+}
+
+.qelvaron-tracking-overview:has(.qelvaron-tracking-result:not([hidden])) {
+  min-height: 0;
+}
+
+.qelvaron-tracking-map-panel,
+.qelvaron-tracking-updates-panel {
+  overflow: hidden;
+}
+
+.qelvaron-tracking-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 21px 24px 18px;
+}
+
+.qelvaron-tracking-panel-heading .qelvaron-page-eyebrow {
+  margin-bottom: 7px;
+  font-size: 10px;
+}
+
+.qelvaron-tracking-panel-heading h2 {
+  font-size: 19px;
+}
+
+.qelvaron-map-caption {
+  padding: 6px 9px;
+  border: 1px solid #e5e8eb;
+  border-radius: 3px;
+  color: #67717d;
+  background: #f8f9fa;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.qelvaron-tracking-map {
+  position: relative;
+  min-height: 300px;
+  overflow: hidden;
+  border-top: 1px solid #e8ebee;
+  background-color: #e9edf0;
+  background-image:
+    linear-gradient(32deg, transparent 47%, rgb(255 255 255 / 77%) 48%, rgb(255 255 255 / 77%) 49%, transparent 50%),
+    linear-gradient(145deg, transparent 47%, rgb(255 255 255 / 75%) 48%, rgb(255 255 255 / 75%) 49%, transparent 50%),
+    linear-gradient(90deg, rgb(211 219 223 / 40%) 1px, transparent 1px),
+    linear-gradient(0deg, rgb(211 219 223 / 40%) 1px, transparent 1px);
+  background-size: 270px 210px, 320px 250px, 38px 38px, 38px 38px;
+}
+
+.qelvaron-map-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 24% 32%, rgb(255 255 255 / 64%), transparent 30%),
+    radial-gradient(ellipse at 78% 72%, rgb(255 255 255 / 52%), transparent 33%);
+}
+
+.qelvaron-map-route-line {
+  position: absolute;
+  top: 48%;
+  left: 24%;
+  width: 51%;
+  height: 2px;
+  border-top: 2px dashed #e95622;
+  transform: rotate(-13deg);
+}
+
+.qelvaron-map-pin {
+  position: absolute;
+  top: 47%;
+  width: 13px;
+  height: 13px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e95622;
+  box-shadow: 0 1px 5px rgb(23 32 45 / 26%);
+}
+
+.qelvaron-map-pin-start {
+  left: 23%;
+}
+
+.qelvaron-map-pin-end {
+  top: 36%;
+  right: 24%;
+}
+
+.qelvaron-map-placeholder-copy {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  padding: 8px 11px;
+  border: 1px solid rgb(218 223 226 / 85%);
+  border-radius: 3px;
+  color: #596472;
+  background: rgb(255 255 255 / 92%);
+  font-size: 11px;
+}
+
+.qelvaron-tracking-updates {
+  min-height: 94px;
+  padding: 0 24px 22px;
+}
+
+.qelvaron-tracking-updates-empty {
+  padding-top: 17px;
+  border-top: 1px solid #e9ecef;
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-faq {
+  margin-top: 36px;
+}
+
+.qelvaron-tracking-page .qelvaron-tracking-note {
+  margin-bottom: 34px;
+}
+
+@media (max-width: 900px) {
+  .qelvaron-tracking-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .qelvaron-tracking-page .qelvaron-page-main {
+    width: min(100% - 32px, 560px);
+  }
+
+  .qelvaron-tracking-page .qelvaron-tracking-hero {
+    margin: 22px 0 16px;
+    padding: 30px 24px;
+  }
+
+  .qelvaron-tracking-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+
+  .qelvaron-tracking-column-overview {
+    display: contents;
+  }
+
+  .qelvaron-tracking-search-card {
+    order: 1;
+  }
+
+  .qelvaron-tracking-overview {
+    order: 2;
+  }
+
+  .qelvaron-tracking-column-route {
+    display: contents;
+  }
+
+  .qelvaron-tracking-map-panel {
+    order: 3;
+  }
+
+  .qelvaron-tracking-updates-panel {
+    order: 4;
+  }
+
+  .qelvaron-tracking-map {
+    min-height: 250px;
+  }
+
+  .qelvaron-tracking-search-card,
+  .qelvaron-tracking-panel-heading {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .qelvaron-tracking-page .qelvaron-tracking-faq {
+    margin-top: 26px;
+  }
+}
+
+.qelvaron-cookie-banner {
+  position: fixed;
+  z-index: 50;
+  bottom: 18px;
+  left: 50%;
+  width: min(100% - 32px, 1080px);
+  transform: translateX(-50%);
+  border: 1px solid var(--_colors---border-300, #d5d9df);
+  border-radius: 8px;
+  color: var(--_colors---secondary-200, #17202d);
+  background: var(--_colors---primary-100, #fff);
+  box-shadow: 0 16px 46px rgb(16 25 35 / 20%);
+}
+
+.qelvaron-track-progress {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+
+.qelvaron-tracking-map-image {
+  display: block;
+  width: 100%;
+  min-height: 250px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.qelvaron-map-loading,
+.qelvaron-map-error {
+  display: grid;
+  min-height: 250px;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.qelvaron-map-error {
+  color: var(--_colors---secondary-200, #17202d);
+}
+
+.qelvaron-track-route-arrow {
+  display: block;
+}
+
+@media (max-width: 700px) {
+  .qelvaron-track-progress {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .qelvaron-tracking-map-image {
+    min-height: 220px;
+  }
+}
+
+.qelvaron-cookie-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 22px;
+}
+
+.qelvaron-cookie-copy {
+  max-width: 720px;
+}
+
+.qelvaron-cookie-copy .qelvaron-page-eyebrow {
+  margin-bottom: 5px;
+}
+
+.qelvaron-cookie-copy h2 {
+  margin: 0 0 5px;
+  color: var(--_colors---secondary-200, #17202d);
+  font-family: var(--font-family--aspekta, Arial, sans-serif);
+  font-size: 17px;
+  font-weight: var(--font-weight--medium, 600);
+}
+
+.qelvaron-cookie-copy > p:last-child {
+  margin: 0;
+  color: var(--_colors---dark-100, #657080);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.qelvaron-cookie-copy a {
+  color: var(--_colors---brand-100, #f15a24);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qelvaron-cookie-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.qelvaron-cookie-actions button {
+  min-height: 42px;
+  border: 1px solid var(--_colors---brand-100, #f15a24);
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--font-weight--medium, 600);
+}
+
+.qelvaron-cookie-accept {
+  padding: 0 20px;
+  color: var(--_colors---primary-100, #fff);
+  background: var(--_colors---brand-100, #f15a24);
+}
+
+.qelvaron-cookie-accept:hover {
+  background: #d94b19;
+}
+
+.qelvaron-cookie-actions .qelvaron-cookie-dismiss {
+  width: 42px;
+  padding: 0;
+  border-color: var(--_colors---border-300, #d5d9df);
+  color: var(--_colors---secondary-200, #17202d);
+  background: var(--_colors---primary-100, #fff);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.qelvaron-cookie-actions .qelvaron-cookie-dismiss:hover {
+  border-color: var(--_colors---secondary-200, #17202d);
+}
+
+@media (max-width: 760px) {
+  .qelvaron-track-result-head {
+    padding: 18px;
+  }
+
+  .qelvaron-track-route {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    padding: 14px;
+  }
+
+  .qelvaron-track-route > div:nth-of-type(3) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .qelvaron-track-route > div:nth-of-type(4) {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .qelvaron-track-progress-section,
+  .qelvaron-track-history {
+    padding: 18px;
+  }
+
+  .qelvaron-track-progress {
+    grid-template-columns: repeat(6, minmax(70px, 1fr));
+    overflow-x: auto;
+    padding: 0 2px 8px;
+  }
+
+  .qelvaron-cookie-banner {
+    bottom: 0;
+    width: 100%;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .qelvaron-cookie-banner-inner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 17px 18px;
+  }
+
+  .qelvaron-cookie-actions {
+    width: 100%;
+  }
+
+  .qelvaron-cookie-accept {
+    flex: 1;
+  }
+}
+
+@media (max-width: 520px) {
+  .qelvaron-track-route {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .qelvaron-track-route > span {
+    display: none;
+  }
+
+  .qelvaron-track-route > div:nth-of-type(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .qelvaron-track-route > div:nth-of-type(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .qelvaron-track-route > div:nth-of-type(3) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .qelvaron-track-route > div:nth-of-type(4) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qelvaron-cookie-banner,
+  .qelvaron-cookie-actions button {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
+
+.qelvaron-cookie-banner.qelvaron-cookie-banner-inline {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  width: min(100%, 1080px);
+  margin: 24px auto 0;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .qelvaron-cookie-banner.qelvaron-cookie-banner-inline {
+    width: calc(100% - 32px);
+    margin: 24px auto 0;
+    border-bottom: 1px solid var(--_colors---border-300, #d5d9df);
+    border-radius: 8px;
+  }
+}
+
+/* The tracking page uses the Services hero treatment, but keeps the nav in flow. */
+body.qelvaron-tracking-page .navbar {
+  position: relative !important;
+  inset: auto !important;
+}
+
+body.qelvaron-tracking-page .navbar .nav-link,
+body.qelvaron-tracking-page .navbar .nav-slash,
+body.qelvaron-tracking-page .navbar .menu {
+  color: var(--_colors---secondary-200, #17202d) !important;
+}
+
+body.qelvaron-tracking-page .navbar .hamburger-line {
+  background-color: var(--_colors---secondary-200, #17202d) !important;
+}
+
+body.qelvaron-tracking-page .qelvaron-mobile-nav-search {
+  display: none !important;
+}
+
+body.qelvaron-tracking-page .qelvaron-page-main {
+  width: 100%;
+  margin: 0;
+}
+
+body.qelvaron-tracking-page .qelvaron-tracking-hero {
+  display: flex;
+  min-height: clamp(420px, 68vh, 700px);
+  flex-direction: column;
+  justify-content: flex-end;
+  margin: 0 0 26px;
+  padding: clamp(64px, 10vh, 112px) max(24px, calc((100vw - 1160px) / 2));
+  border-radius: 0;
+  background-image:
+    linear-gradient(90deg, rgb(8 17 25 / 84%) 0%, rgb(10 20 29 / 66%) 48%, rgb(10 20 29 / 24%) 100%),
+    url("https://cdn.prod.website-files.com/6a5e1b2ea7187af913158218/6a65aaace419e49ca43012c1_Frame%202147227247.webp");
+  background-position: center, 62% center;
+  background-size: cover;
+}
+
+body.qelvaron-tracking-page .qelvaron-tracking-hero::after {
+  display: none;
+}
+
+body.qelvaron-tracking-page .qelvaron-tracking-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.qelvaron-tracking-page .qelvaron-page-main > :not(.qelvaron-tracking-hero) {
+  width: min(calc(100% - 40px), 1160px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  body.qelvaron-tracking-page .qelvaron-tracking-hero {
+    min-height: 440px;
+    padding: 72px 24px 48px;
+    background-position: center, 60% center;
+  }
+
+  body.qelvaron-tracking-page .qelvaron-page-main > :not(.qelvaron-tracking-hero) {
+    width: calc(100% - 28px);
+  }
+}
