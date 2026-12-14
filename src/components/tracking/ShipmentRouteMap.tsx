@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import {
@@ -52,10 +52,22 @@ function formatCheckpointDate(iso: string): string {
   });
 }
 
-const SOURCE_REMAINING = 'haultrex-route-remaining';
-const LAYER_REMAINING = 'haultrex-route-remaining-line';
-const SOURCE_COMPLETED = 'haultrex-route-completed';
-const LAYER_COMPLETED = 'haultrex-route-completed-line';
+const SOURCE_CORRIDOR = 'haultrex-route-corridor';
+const LAYER_CORRIDOR = 'haultrex-route-corridor-line';
+
+function buildOriginPinElement(): HTMLDivElement {
+  const outer = document.createElement('div');
+  outer.className = 'trk-mb-badge trk-mb-badge-origin';
+  outer.innerHTML = `<span class="trk-mb-badge-inner is-origin"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>`;
+  return outer;
+}
+
+function buildDestinationPinElement(delivered: boolean): HTMLDivElement {
+  const outer = document.createElement('div');
+  outer.className = 'trk-mb-badge trk-mb-badge-dest';
+  outer.innerHTML = `<span class="trk-mb-badge-inner ${delivered ? 'is-delivered' : 'is-dest'}"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span>`;
+  return outer;
+}
 
 export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -67,7 +79,6 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
   const mapboxToken = getMapboxToken();
   const fromPlace = shipment ? formatOriginLine(shipment) : '';
   const toPlace = shipment ? formatDestinationLine(shipment) : '';
-  const latestUpdate = updates[0] ?? null;
 
   const chronologicalUpdates = useMemo(() => {
     return [...updates].sort((a, b) =>
@@ -116,7 +127,7 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
         chronologicalUpdates.forEach((upd, idx) => {
           const isLatest = idx === total - 1;
           const exact = checkpointCoords[idx];
-          const jitterLat = exact ? (idx % 2 === 0 ? 0.012 : -0.012) * Math.floor(idx / 2) : 0;
+          const jitterLat = exact ? (idx % 2 === 0 ? 0.01 : -0.01) * Math.floor(idx / 2) : 0;
           const coords: [number, number] = exact
             ? [exact[0] + jitterLat, exact[1]]
             : [
@@ -137,7 +148,7 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
           stops.push({
             kind: 'current',
             label: `${shipment.status}`,
-            sublabel: 'Estimated corridor position',
+            sublabel: 'Corridor checkpoint',
             coords: [
               originCoords[0] + (destCoords[0] - originCoords[0]) * t,
               originCoords[1] + (destCoords[1] - originCoords[1]) * t,
@@ -198,49 +209,34 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
       mapboxgl.accessToken = mapboxToken;
       const map = new mapboxgl.Map({
         container: containerRef.current,
-        style: 'mapbox://styles/mapbox/light-v11',
-        center: [-40, 35],
-        zoom: 1.8,
+        style: 'mapbox://styles/mapbox/streets-v12',
+        center: [12, 48],
+        zoom: 2.2,
         scrollZoom: false,
         attributionControl: true,
       });
 
-      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+      map.addControl(
+        new mapboxgl.NavigationControl({ showCompass: true, visualizePitch: false }),
+        'top-right'
+      );
 
       map.on('load', () => {
-        if (!map.getSource(SOURCE_REMAINING)) {
-          map.addSource(SOURCE_REMAINING, {
+        if (!map.getSource(SOURCE_CORRIDOR)) {
+          map.addSource(SOURCE_CORRIDOR, {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] },
           });
           map.addLayer({
-            id: LAYER_REMAINING,
+            id: LAYER_CORRIDOR,
             type: 'line',
-            source: SOURCE_REMAINING,
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#191919',
-              'line-width': 2.5,
-              'line-opacity': 0.45,
-              'line-dasharray': [2, 2.5],
-            },
-          });
-        }
-
-        if (!map.getSource(SOURCE_COMPLETED)) {
-          map.addSource(SOURCE_COMPLETED, {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features: [] },
-          });
-          map.addLayer({
-            id: LAYER_COMPLETED,
-            type: 'line',
-            source: SOURCE_COMPLETED,
+            source: SOURCE_CORRIDOR,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: {
               'line-color': '#ef3b24',
-              'line-width': 3.5,
-              'line-opacity': 0.95,
+              'line-width': 4,
+              'line-opacity': 0.92,
+              'line-dasharray': [2.6, 2.8],
             },
           });
         }
@@ -259,43 +255,15 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    const originStop = resolvedStops[0];
-    const currentIndex = resolvedStops.findIndex((s) => s.kind === 'current');
-
-    const completedPoints =
-      shipment.status === 'Delivered'
-        ? resolvedStops.map((s) => s.coords)
-        : currentIndex >= 0
-          ? resolvedStops.slice(0, currentIndex + 1).map((s) => s.coords)
-          : [originStop.coords];
-
-    const remainingPoints =
-      shipment.status === 'Delivered'
-        ? []
-        : currentIndex >= 0
-          ? resolvedStops.slice(currentIndex).map((s) => s.coords)
-          : resolvedStops.map((s) => s.coords);
-
-    const remainingSource = map.getSource(SOURCE_REMAINING) as mapboxgl.GeoJSONSource | undefined;
-    if (remainingSource) {
-      remainingSource.setData({
+    const allCoords = resolvedStops.map((s) => s.coords);
+    const corridorSource = map.getSource(SOURCE_CORRIDOR) as mapboxgl.GeoJSONSource | undefined;
+    if (corridorSource) {
+      corridorSource.setData({
         type: 'Feature',
         properties: {},
         geometry: {
           type: 'LineString',
-          coordinates: remainingPoints.length >= 2 ? buildMapboxRouteArc(remainingPoints) : [],
-        },
-      });
-    }
-
-    const completedSource = map.getSource(SOURCE_COMPLETED) as mapboxgl.GeoJSONSource | undefined;
-    if (completedSource) {
-      completedSource.setData({
-        type: 'Feature',
-        properties: {},
-        geometry: {
-          type: 'LineString',
-          coordinates: completedPoints.length >= 2 ? buildMapboxRouteArc(completedPoints) : [],
+          coordinates: allCoords.length >= 2 ? buildMapboxRouteArc(allCoords) : [],
         },
       });
     }
@@ -306,36 +274,38 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
       const lngLat: [number, number] = [stop.coords[1], stop.coords[0]];
       bounds.extend(lngLat);
 
-      const el = document.createElement('div');
+      let el: HTMLElement;
       let title = 'Checkpoint';
 
       if (stop.kind === 'origin') {
-        el.className = 'trk-mapbox-pin is-origin';
+        el = buildOriginPinElement();
         title = 'Origin';
       } else if (stop.kind === 'destination') {
-        el.className = `trk-mapbox-pin is-dest${
-          shipment.status === 'Delivered' ? ' is-delivered' : ''
-        }`;
+        el = buildDestinationPinElement(shipment.status === 'Delivered');
         title = 'Destination';
       } else if (stop.kind === 'current') {
-        el.className = 'trk-mapbox-beacon';
+        const wrap = document.createElement('div');
+        wrap.className = 'trk-mapbox-beacon';
         const ring = document.createElement('span');
         ring.className = 'trk-mapbox-beacon-ring';
         const core = document.createElement('span');
         core.className = 'trk-mapbox-beacon-core';
-        el.append(ring, core);
+        wrap.append(ring, core);
+        el = wrap;
         title = 'Current checkpoint';
       } else {
-        el.className = 'trk-mapbox-pin is-checkpoint';
+        const dot = document.createElement('div');
+        dot.className = 'trk-mapbox-pin is-checkpoint';
+        el = dot;
         title = 'Checkpoint';
       }
 
-      const popup = new mapboxgl.Popup({ offset: 14, closeButton: false }).setHTML(
-        `<div style="font-family:inherit;font-size:12px;line-height:1.45;color:#191919;"><strong>${escapeHtml(
+      const popup = new mapboxgl.Popup({ offset: 18, closeButton: false }).setHTML(
+        `<div style="font-family:inherit;font-size:12px;line-height:1.45;color:#111827;"><strong>${escapeHtml(
           title
         )}</strong><br/>${escapeHtml(stop.label)}${
           stop.sublabel
-            ? `<br/><span style="color:#616161;">${escapeHtml(stop.sublabel)}</span>`
+            ? `<br/><span style="color:#6b7280;">${escapeHtml(stop.sublabel)}</span>`
             : ''
         }</div>`
       );
@@ -348,7 +318,7 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
     });
 
     if (!bounds.isEmpty()) {
-      map.fitBounds(bounds, { padding: 48, maxZoom: 6.5, duration: 0 });
+      map.fitBounds(bounds, { padding: 64, maxZoom: 6.2, duration: 0 });
     }
     map.resize();
   }, [shipment, resolvedStops, mapReady]);
@@ -385,46 +355,47 @@ export function ShipmentRouteMap({ shipment, updates }: ShipmentRouteMapProps) {
     );
   }
 
-  const mapQuery = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
-    fromPlace
-  )}&destination=${encodeURIComponent(toPlace)}`;
-  const activeLocation = latestUpdate?.location || fromPlace;
-
   return (
     <div
-      className={`trk-map-box${mapboxToken ? ' is-active' : ''}`}
+      className="trk-route-wrapper"
       aria-label={`Shipment route map from ${fromPlace} to ${toPlace}`}
       aria-live="polite"
     >
-      {mapboxToken ? (
-        <div ref={containerRef} className="trk-map-canvas" />
-      ) : (
-        <div className="trk-map-placeholder">
-          <div className="trk-map-grid-bg" />
-          <div className="trk-map-route-preview">
-            <span className="trk-map-pin" title={fromPlace} />
-            <span className="trk-map-pin end" title={toPlace} />
+      <div className={`trk-map-box${mapboxToken ? ' is-active' : ''}`}>
+        {mapboxToken ? (
+          <div ref={containerRef} className="trk-map-canvas" />
+        ) : (
+          <div className="trk-map-placeholder">
+            <div className="trk-map-grid-bg" />
+            <div className="trk-map-route-preview">
+              <span className="trk-map-pin" title={fromPlace} />
+              <span className="trk-map-pin end" title={toPlace} />
+            </div>
+            <span
+              className="trk-map-placeholder-copy"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              {fromPlace} <ArrowRight size={14} strokeWidth={2} aria-hidden="true" /> {toPlace}
+            </span>
           </div>
-          <span
-            className="trk-map-placeholder-copy"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            {fromPlace} <ArrowRight size={14} strokeWidth={2} aria-hidden="true" /> {toPlace}
-          </span>
+        )}
+      </div>
+
+      <div className="trk-route-endpoints">
+        <div className="trk-endpoint-col">
+          <div className="trk-endpoint-head">
+            <span className="trk-endpoint-dot is-origin" aria-hidden="true" />
+            <span className="trk-endpoint-label">Origin</span>
+          </div>
+          <div className="trk-endpoint-place is-upper">{fromPlace}</div>
         </div>
-      )}
-      <div className="trk-map-meta">
-        <span>
-          <strong>Latest:</strong> {activeLocation}
-        </span>
-        <a
-          className="trk-map-ext"
-          href={mapQuery}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Open route in Google Maps <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
-        </a>
+        <div className="trk-endpoint-col">
+          <div className="trk-endpoint-head">
+            <span className="trk-endpoint-dot is-dest" aria-hidden="true" />
+            <span className="trk-endpoint-label">Destination</span>
+          </div>
+          <div className="trk-endpoint-place">{toPlace}</div>
+        </div>
       </div>
     </div>
   );
